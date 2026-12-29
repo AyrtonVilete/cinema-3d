@@ -1,0 +1,15 @@
+# Copie para .dev.vars (que fica fora do git) e preencha UMA das opções.
+# Sem nada preenchido, o app usa apenas STUN público.
+
+# Opção A: Cloudflare Realtime TURN (gera credenciais temporárias)
+# TURN_KEY_ID=
+# TURN_KEY_API_TOKEN=
+
+# Opção B: servidor TURN próprio (ex.: coturn). URLs separadas por vírgula.
+# TURN_URLS=turn:turn.exemplo.com:3478?transport=udp,turns:turn.exemplo.com:5349
+# TURN_USERNAME=
+# TURN_CREDENTIAL=
+
+# Servidor de vídeo (opcional, independente do TURN): Cloudflare Realtime SFU
+# SFU_APP_ID=
+# SFU_APP_TOKEN=

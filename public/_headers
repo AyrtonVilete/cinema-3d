@@ -1,0 +1,5 @@
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-dkIVxJOkhk+dsLekdBE1wjlHzMelv+mUnkUYQRC39To='; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Permissions-Policy: geolocation=(), microphone=(self), display-capture=(self), fullscreen=(self)
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff

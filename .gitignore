@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+.dev.vars
+public/vendor/
+test/capturas/
+.claude/
+public/personagens/*.vrm

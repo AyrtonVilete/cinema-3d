@@ -1,0 +1,22 @@
+{
+  "name": "cinema-3d",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Sala de cinema 3D no navegador para assistir junto com os amigos",
+  "scripts": {
+    "vendor": "node scripts/copiar-vendor.mjs && node scripts/listar-personagens.mjs",
+    "postinstall": "npm run vendor",
+    "predev": "npm run vendor",
+    "dev": "wrangler dev --port 8787",
+    "deploy": "npm run vendor && wrangler deploy",
+    "test": "node test/e2e.mjs && node test/temas.mjs && node test/qualidade.mjs && node test/celular.mjs && node test/sfu.mjs"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "wrangler": "^4.177.0"
+  }
+}

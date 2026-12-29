@@ -1,0 +1,5 @@
+Personagens do VRoid Studio
+
+1. No VRoid Studio: Exportar > VRM. Arquivo de no maximo 25 MB (reduza texturas e poligonos se passar).
+2. Copie o .vrm para esta pasta. O nome do arquivo vira o nome do botao na entrada.
+3. Na pasta do projeto, rode: npm run deploy

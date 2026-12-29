@@ -1,0 +1,188 @@
+# Cine Pipoca
+
+Um cinema 3D no navegador, com seis ambientes. Cada pessoa escolhe um nome, entra na sala e anda até um lugar. Quem vai ao computador transmite a própria tela, e o filme passa no telão para todo mundo, com conversa por voz.
+
+## Rodar no computador
+
+Precisa do Node.js 22 ou mais novo.
+
+```
+npm install
+npm run dev
+```
+
+Abra <http://localhost:8787>. Para simular duas pessoas, abra duas janelas com o mesmo código de sala.
+
+Microfone e compartilhamento de tela só funcionam em `localhost` ou em HTTPS. Pelo IP da rede local (`http://192.168…`) o navegador bloqueia os dois.
+
+## Publicar na Cloudflare
+
+```
+npx wrangler login
+npm run deploy
+```
+
+O plano gratuito serve: a sala é um Durable Object com SQLite e hibernação. O endereço sai como `https://cinema-3d.<sua-conta>.workers.dev`, já em HTTPS.
+
+## Áreas
+
+Quem entra começa no **saguão**, e cada pessoa vai para onde quiser (tecla L volta ao saguão). O chat e o microfone valem para a sala inteira.
+
+| Área | O que tem |
+| --- | --- |
+| Cinema | o filme, nos ambientes abaixo |
+| Bar | sinuca 3D na própria mesa (bola 8 simplificada, 1 ou 2 jogadores; puxe o taco e solte) , Mau-Mau (2 a 4) e um bartender (U pede um drink; a partir do 4º seguido a tela fica turva e o boneco vomita) |
+| Arena de paintball | dois times; um acerto tira do jogo. K começa, clique ou X atira, N troca entre 4 mapas |
+| Kart (Turbo Pipoca) | corrida de 3 voltas em 10 pistas: Interlagos, Monza, Spa, Silverstone, Suzuka e Mônaco em escala real, mais 4 inventadas. Caixas na pista sorteiam itens (E usa): turbo, foguete de pipoca, poça de manteiga e bolha. Traçados reais de [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) (MIT). W S A D dirige, Espaço derrapa (solte para ganhar turbo), J personaliza o kart (só visual) |
+
+### Minijogos
+
+- **Dardos** (no bar), **boliche** e **basquete** (sala própria): mire, segure e solte na força certa. Cada um tem a sua série e o placar aparece para todos.
+- **Quadra**: futebol (até 5 gols), queimada e pega-pega (90 s). N escolhe o jogo, K começa, clique ou X chuta ou arremessa.
+
+## Ambientes
+
+| Ambiente | Tela | Brinquedo |
+| --- | --- | --- |
+| Cinema clássico | plana | gongo |
+| Sala IMAX | curva, gigante | show de luzes |
+| Sala OLED | painel plano gigante, preto puro e luz de fundo que segue o filme | show de cores |
+| Festa na piscina | telão de LED | canhão de confete; dá para nadar e sentar nas boias |
+| Drive-in | ao ar livre | buzina e farol, sentado em um carro |
+| Estação espacial | curva, com vista para um planeta | desligar a gravidade |
+
+Quem cria a sala escolhe o ambiente na entrada. Depois, o botão **Ambientes** (tecla R) leva todo mundo para outro, sem interromper o filme. Durante uma transmissão, só quem está transmitindo pode trocar.
+
+## Como usar
+
+| Tecla | O que faz |
+| --- | --- |
+| W A S D, Shift | andar, correr |
+| Mouse | olhar em volta (clique na sala; Esc solta) |
+| E | sentar, levantar, usar o computador, pegar pipoca |
+| F | mostrar só o filme, em tela cheia |
+| M | ligar ou desligar o microfone |
+| V | falar, se "Apertar para falar" estiver ligado em Ajustes |
+| T | escrever no chat |
+| 1 a 8 | reações |
+| P | jogar pipoca |
+| I | mostrar a qualidade recebida |
+| R | trocar de ambiente |
+| B | buzinar, sentado em um carro do drive-in |
+| O | ajustes: volumes, gráficos, teclas |
+
+No celular há um controle na tela para andar; arraste o dedo para olhar. Celulares assistem e conversam, mas não transmitem, porque os navegadores móveis não oferecem compartilhamento de tela.
+
+### No celular
+
+- O botão **Assistir em tela cheia** aparece quando há filme passando.
+- O navegador pode recusar o som até a pessoa tocar na página. O filme então começa mudo e um botão liga o som.
+- "Sua rede não conseguiu se conectar" quer dizer que não há caminho direto até quem transmite, o que é comum em 4G/5G. No Wi-Fi costuma funcionar. A solução definitiva é configurar o [TURN](#turn-se-alguém-não-conectar).
+
+O volume de cada pessoa fica na lista "na sala", no canto superior direito.
+
+### Som do filme
+
+- **Aba do navegador** (Chrome ou Edge): marque "Compartilhar também o áudio da aba". É a melhor opção.
+- **Tela inteira no Windows**: também leva o som, mas inclui tudo o que toca no computador.
+- **Janela de um programa**: em geral vai sem som.
+- Firefox e Safari não enviam o áudio da tela.
+
+### Saimo
+
+O painel do computador tem o botão **Abrir o Saimo**, que é só um atalho para <https://saimo-tv.com.br/home>. Dê play no filme lá, volte para a aba do cinema, clique em compartilhar, escolha a aba do Saimo e marque o áudio da aba. Para trocar de filme, basta escolher outro na aba já compartilhada.
+
+Serviços com proteção de cópia (Netflix, Prime Video, Disney+ e outros) costumam aparecer pretos quando capturados. Isso é uma trava deles, não do app.
+
+## Limites
+
+- Até 10 pessoas por sala e um transmissor por vez.
+- Sem o servidor de vídeo (abaixo), o filme vai direto do transmissor para cada pessoa, e o upload dele cresce com a plateia.
+- Quem tem o link entra na sala. Os códigos gerados são difíceis de adivinhar; códigos curtos escolhidos à mão, não.
+- As conexões diretas revelam o endereço IP de cada pessoa às outras da sala, como em qualquer chamada ponto a ponto.
+- "Apertar para falar" só funciona com a aba do cinema em foco.
+
+## Filme com muita gente
+
+A qualidade **Automática** vai até 1080p e divide cerca de 20 Mbps de upload entre os espectadores (no máximo 8 Mbps cada) e reduz a imagem de quem está com a internet ruim, sem afetar os outros. O indicador "Envio bom / regular / fraco", ao lado de "Você está no ar", abre os detalhes de cada pessoa. As opções fixas vão até 4K a 60 fps e usam este upload **por espectador** (sem o servidor de vídeo abaixo):
+
+| Qualidade | Mbps |
+| --- | --- |
+| 480p / 720p, 30 fps | 1,2 / 3 |
+| 1080p, 30 / 60 fps | 8 / 12 |
+| 1440p, 30 / 60 fps | 14 / 20 |
+| 4K, 30 / 60 fps | 30 / 50 |
+
+A imagem nunca passa do tamanho do que é capturado: uma aba em um monitor Full HD chega no máximo em 1080p. O bitrate leva alguns segundos para subir até o valor escolhido. Se o computador ou a rede não aguentar, a resolução baixa sozinha. O botão **Qualidade** (tecla I) mostra a resolução, os quadros e os Mbps que estão chegando de verdade.
+
+### Servidor de vídeo (opcional)
+
+Com o Cloudflare Realtime SFU, o transmissor envia o filme uma vez só e a Cloudflare distribui. Ele entra em ação a partir de 2 espectadores, ou antes se alguém não conseguir conexão direta. As vozes continuam diretas. Se o servidor falhar, todos voltam sozinhos para a conexão direta.
+
+1. No painel da Cloudflare, abra **Realtime > Serverless SFU** e crie um aplicativo.
+2. Guarde o **App ID** e o **App Secret**. O segredo aparece na criação.
+3. Grave os dois no Worker e publique de novo:
+
+```
+npx wrangler secret put SFU_APP_ID
+npx wrangler secret put SFU_APP_TOKEN
+npm run deploy
+```
+
+**Preço:** US$ 0,05 por GB que sai da Cloudflare, com 1.000 GB grátis por mês, franquia dividida entre SFU e TURN ([tabela oficial](https://developers.cloudflare.com/realtime/sfu/pricing/)). Como conta: 2 horas a 8 Mbps são cerca de 7 GB por espectador. Confira a tabela antes de ativar.
+
+Para desligar, apague os segredos com `npx wrangler secret delete`.
+
+**Estado:** este caminho foi testado só contra um servidor de mentira (`test/sfu.mjs`), nunca com o serviço real.
+
+## TURN (se alguém não conectar)
+
+Por padrão o app usa só STUN público. Em redes mais fechadas (algumas empresas, faculdades e operadoras de celular) a conexão direta falha e a pessoa aparece como "sem conexão". Um servidor TURN resolve.
+
+É a correção para o celular em 4G/5G que entra na sala mas não recebe o filme.
+
+**Opção A: Cloudflare Realtime TURN.** No painel da Cloudflare, abra **Realtime > TURN Server**, crie uma chave e grave o ID e o token como segredos:
+
+```
+npx wrangler secret put TURN_KEY_ID
+npx wrangler secret put TURN_KEY_API_TOKEN
+npm run deploy
+```
+
+O Worker gera credenciais temporárias (12 horas) e só as entrega a quem já entrou em uma sala. O tráfego usa a mesma franquia e o mesmo preço do servidor de vídeo.
+
+**Opção B: servidor próprio (ex.: coturn).** Defina os segredos `TURN_URLS` (separadas por vírgula), `TURN_USERNAME` e `TURN_CREDENTIAL`. Essa credencial é fixa e fica visível para quem entrar na sala.
+
+Para testar localmente, copie `.dev.vars.example` para `.dev.vars`. Nunca coloque credenciais no código.
+
+## Testes
+
+Com `npm run dev` rodando em outro terminal e o Chrome instalado:
+
+```
+npm test
+```
+
+São cinco roteiros, com navegadores sem janela e transmissão de uma aba de verdade: `e2e.mjs` (voz, vídeo, reconexão, proteções), `temas.mjs` (cada ambiente e sala cheia), `qualidade.mjs` (resolução e bitrate que chegam), `celular.mjs` (bloqueios típicos de celular, imitados) e `sfu.mjs` (servidor de vídeo de mentira). As capturas ficam em `test/capturas`.
+
+## Organização
+
+| Caminho | Conteúdo |
+| --- | --- |
+| `src/worker.js` | rotas da API |
+| `src/sala.js` | Durable Object: presença, sinalização, trava do transmissor, limites |
+| `src/sfu.js` | cliente da API do Cloudflare Realtime SFU |
+| `public/js/comum.js`, `temas.js` | constantes e ambientes, usados pelo servidor e pelo cliente |
+| `public/js/main.js` | junta tudo e cuida da interface |
+| `public/js/malha.js` | WebRTC direto entre as pessoas |
+| `public/js/adaptador.js` | qualidade do vídeo por espectador |
+| `public/js/sfu.js` | envio e recepção pelo servidor de vídeo |
+| `public/js/rede.js` | WebSocket e reconexão |
+| `public/js/som.js` | microfone, vozes e efeitos |
+| `public/js/cenarios/` | um arquivo por ambiente, sobre `base.js` |
+| `public/js/avatar.js`, `texturas.js` | personagens e texturas, gerados por código |
+| `public/ambientes/` | miniaturas; refaça com `node test/temas.mjs --miniaturas` |
+
+Não há etapa de build. O Three.js é copiado de `node_modules` para `public/vendor` por `npm run vendor`, que já roda junto com `dev` e `deploy`.
+
+Se mudar o `importmap` em `public/index.html`, atualize o hash `sha256` em `public/_headers`; sem isso o navegador bloqueia a página.

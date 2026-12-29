@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Cine Pipoca: cinema 3D com os amigos</title>
+<meta name="description" content="Entre numa sala de cinema 3D, transmita sua tela e assista junto com os amigos, conversando por voz.">
+<meta name="theme-color" content="#160a0f">
+<link rel="icon" href="/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/estilo.css">
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three/addons/"}}</script>
+<script type="module" src="/js/main.js"></script>
+</head>
+<body>
+<canvas id="cena" tabindex="-1" aria-label="Sala de cinema em 3D"></canvas>
+<div id="modo-video"><video id="video" playsinline webkit-playsinline disablepictureinpicture></video></div>
+<div id="chuva" aria-hidden="true"></div>
+
+<!-- Entrada -->
+<main id="entrada">
+  <form id="ingresso" autocomplete="off">
+    <div class="corpo">
+      <h1>Cine Pipoca</h1>
+      <p class="sub">Escolha seu lugar, transmita sua tela e assista com os amigos.</p>
+      <label for="nome">Seu nome</label>
+      <input id="nome" maxlength="20" required placeholder="Como te chamam?">
+      <fieldset>
+        <legend>Cor da roupa</legend>
+        <div id="cores"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Personagem</legend>
+        <div id="personagens"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Acessório</legend>
+        <div id="acessorios"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Ambiente</legend>
+        <div id="ambientes" class="ambientes"></div>
+        <p id="ambiente-nota" hidden>Se a sala já estiver aberta, vale o ambiente dela.</p>
+      </fieldset>
+      <label class="marcar"><input type="checkbox" id="com-mic" checked> Entrar com microfone</label>
+    </div>
+    <div class="canhoto">
+      <label for="sala">Código da sala</label>
+      <input id="sala" maxlength="40" placeholder="vazio = sala nova" spellcheck="false" autocapitalize="none">
+      <button type="button" id="copiar-entrada" class="secundario">Copiar convite</button>
+      <button type="submit" id="entrar" class="principal">Entrar na sala</button>
+      <p id="erro-entrada" role="alert"></p>
+    </div>
+  </form>
+</main>
+
+<!-- Dentro da sala -->
+<div id="hud" hidden>
+  <div id="mira" aria-hidden="true"></div>
+
+  <div id="topo">
+    <button id="convite" title="Copiar link de convite"><span>Sala</span> <b id="codigo"></b> <i id="convite-dica">copiar convite</i></button>
+    <span id="no-ar" hidden></span>
+    <button id="sinal-envio" hidden></button>
+  </div>
+
+  <aside id="pessoas" aria-label="Pessoas na sala">
+    <button id="abrir-pessoas" aria-expanded="false"><b id="contagem">1</b> na sala</button>
+    <ul id="lista" hidden></ul>
+  </aside>
+
+  <section id="chat" aria-label="Bate-papo">
+    <div id="mensagens" aria-live="polite"></div>
+    <form id="form-chat" hidden>
+      <input id="texto-chat" maxlength="300" placeholder="Mensagem…" aria-label="Mensagem" autocomplete="off" enterkeyhint="send">
+    </form>
+  </section>
+
+  <div id="medidor" hidden></div>
+  <button id="ver-cheia">Assistir em tela cheia</button>
+  <button id="acao" hidden><kbd>E</kbd> <span></span></button>
+
+  <section id="sinuca-hud" hidden aria-label="Sinuca">
+    <p id="sinuca-placar"></p>
+    <p id="sinuca-vez" role="status"></p>
+    <label for="barra-forca">Força</label> <meter id="barra-forca" min="0" max="1" low="0.4" high="0.75" optimum="0.2" value="0"></meter>
+    <div id="sinuca-botoes" class="acoes"></div>
+  </section>
+  <section id="domino-hud" hidden aria-label="Dominó">
+    <p id="domino-placar"></p>
+    <p id="domino-vez" role="status"></p>
+    <div id="domino-botoes" class="acoes"></div>
+  </section>
+  <section id="toto-hud" hidden aria-label="Totó">
+    <p id="toto-placar"></p>
+    <p id="toto-vez" role="status"></p>
+    <div id="toto-botoes" class="acoes"></div>
+  </section>
+  <button id="b-toto" type="button" hidden>Chutar</button>
+  <p id="castigo" role="status" hidden></p>
+  <div id="kart-hud" hidden>
+    <div class="kart-dados"><strong id="kart-posicao"></strong><span id="kart-volta"></span><span id="kart-tempo"></span><span id="kart-vel"></span></div>
+    <canvas id="kart-mapa" width="180" height="140" aria-hidden="true"></canvas>
+    <div id="kart-contagem" role="status"></div>
+    <p id="kart-final" hidden></p>
+    <button id="kart-sair">Sair da corrida (Esc)</button>
+    <button id="kart-item" disabled>Sem item</button>
+    <button id="b-derrapar">Derrapar</button>
+  </div>
+  <section id="arremesso-hud" hidden aria-label="Jogo de arremesso">
+    <p id="arremesso-titulo"></p>
+    <p id="arremesso-placar"></p>
+    <p id="arremesso-aviso" role="status"></p>
+    <label for="barra-arremesso">Força</label> <meter id="barra-arremesso" min="0" max="1" value="0"></meter>
+    <div class="acoes"><button id="arremesso-sair" type="button" class="secundario">Sair (Esc)</button></div>
+  </section>
+  <div id="reacoes" hidden></div>
+  <div id="emotes" hidden></div>
+  <nav id="barra" aria-label="Controles">
+    <button id="b-mic"><kbd>M</kbd><span>Microfone</span></button>
+    <button id="b-chat"><kbd>T</kbd><span>Chat</span></button>
+    <button id="b-reacao"><kbd>1–8</kbd><span>Reagir</span></button>
+    <button id="b-saguao" hidden><kbd>L</kbd><span>Saguão</span></button>
+    <button id="b-partida" hidden><kbd>K</kbd><span>Começar partida</span></button>
+    <button id="b-mapa" hidden><kbd>N</kbd><span>Mapa</span></button>
+    <button id="b-garagem" hidden><kbd>J</kbd><span>Meu kart</span></button>
+    <button id="b-drink" hidden><kbd>U</kbd><span>Pedir um drink</span></button>
+    <button id="b-chutar" hidden><kbd>X</kbd><span>Chutar</span></button>
+    <button id="b-emote"><kbd>G</kbd><span>Emotes</span></button>
+    <button id="b-pipoca" hidden><kbd>P</kbd><span>Jogar pipoca</span></button>
+    <button id="b-brinquedo" hidden><kbd>B</kbd><span></span></button>
+    <button id="b-cheia"><kbd>F</kbd><span>Tela cheia</span></button>
+    <button id="b-medidor"><kbd>I</kbd><span>Qualidade</span></button>
+    <button id="b-ambientes"><kbd>R</kbd><span>Ambientes</span></button>
+    <button id="b-limpa"><kbd>H</kbd><span>Limpar tela</span></button>
+    <button id="b-ajustes"><kbd>O</kbd><span>Ajustes</span></button>
+  </nav>
+
+  <div id="joystick" aria-hidden="true"><span></span></div>
+  <button id="b-pulo">Pular</button>
+  <button id="b-atirar">Atirar</button>
+  <button id="b-agachar">Agachar</button>
+  <section id="armas-hud" hidden aria-label="Armas de paintball">
+    <p id="municao" role="status"></p>
+    <div id="armas-lista"></div>
+    <p class="dica">R recarrega · C agacha (correndo, desliza) · botão direito usa a luneta</p>
+  </section>
+  <button id="b-mostrar">Mostrar botões</button>
+</div>
+
+<div id="avisos" role="status"></div>
+<div id="aviso-filme" role="alert" hidden><p></p><button class="principal"></button></div>
+<button id="ativar-som" hidden>Tocar para ativar o som</button>
+
+<!-- Computador -->
+<dialog id="d-computador">
+  <h2>Computador da cabine</h2>
+  <div id="comp-livre">
+    <p>Escolha o que seus amigos vão ver na tela grande.</p>
+    <label for="qualidade">Qualidade da transmissão</label>
+    <select id="qualidade"></select>
+    <p id="upload" class="nota"></p>
+    <button id="comecar" autofocus class="principal">Compartilhar minha tela</button>
+    <p class="nota">Para o som ir junto, compartilhe uma <b>aba do navegador</b> e marque “Compartilhar também o áudio da aba”.</p>
+    <div class="bloco-saimo">
+      <h3>Vai passar algo do Saimo?</h3>
+      <ol>
+        <li>Abra o Saimo e dê play no filme.</li>
+        <li>Volte para esta aba e clique em “Compartilhar minha tela”.</li>
+        <li>Escolha a <b>aba</b> do Saimo e marque “Compartilhar também o áudio da aba”.</li>
+      </ol>
+      <a class="secundario saimo" href="https://saimo-tv.com.br/home" target="_blank" rel="noopener noreferrer">Abrir o Saimo</a>
+    </div>
+  </div>
+  <div id="comp-meu" hidden>
+    <p>Você está no ar. <span id="comp-som"></span></p>
+    <p id="comp-resumo"></p>
+    <ul id="comp-envios"></ul>
+    <label for="qualidade-ao-vivo">Qualidade da transmissão</label>
+    <select id="qualidade-ao-vivo"></select>
+    <div class="bloco-saimo">
+      <p>Para trocar de filme, escolha outro na aba do Saimo que já está compartilhada. Se fechou a aba, abra de novo e compartilhe outra vez.</p>
+      <a class="secundario saimo" href="https://saimo-tv.com.br/home" target="_blank" rel="noopener noreferrer">Abrir o Saimo</a>
+    </div>
+    <button id="parar" class="principal">Parar transmissão</button>
+  </div>
+  <p id="comp-ocupado" hidden></p>
+  <p id="comp-erro" class="erro" role="alert"></p>
+  <button class="fechar secundario">Fechar</button>
+</dialog>
+
+<!-- Cartas -->
+<dialog id="d-cartas">
+  <h2>Mau-Mau</h2>
+  <ul id="cartas-placar"></ul>
+  <div id="cartas-mesa"></div>
+  <p id="cartas-vez" role="status"></p>
+  <div id="cartas-mao"></div>
+  <div id="cartas-botoes" class="acoes"></div>
+  <details><summary>Como jogar</summary>
+    <p>Jogue uma carta do mesmo naipe ou do mesmo valor. Sem carta, compre uma. Ganha quem ficar sem cartas.</p>
+    <p>Ás: o próximo perde a vez. 7: o próximo compra 2. Dama: inverte a ordem. Valete: vale sempre e escolhe o naipe.</p>
+  </details>
+  <button class="fechar secundario">Voltar ao bar</button>
+</dialog>
+
+<!-- Garagem -->
+<dialog id="d-comida">
+  <h2>Lanchonete</h2>
+  <p class="nota">Tudo por conta da casa. Só a pipoca dá para jogar.</p>
+  <div id="comidas" class="escolhas"></div>
+  <div class="linha"><button id="largar-comida" class="secundario">Devolver o que estou segurando</button><button class="fechar secundario">Fechar</button></div>
+</dialog>
+
+<dialog id="d-kart">
+  <h2>Seu kart</h2>
+  <p class="nota">Só muda a aparência: todos os karts correm igual.</p>
+  <label>Carroceria</label><div id="kart-modelo" class="escolhas"></div>
+  <label>Cor principal</label><div id="kart-cor" class="escolhas cores"></div>
+  <label>Cor dos detalhes</label><div id="kart-cor2" class="escolhas cores"></div>
+  <label>Rodas</label><div id="kart-roda" class="escolhas cores"></div>
+  <label>Enfeite</label><div id="kart-enfeite" class="escolhas"></div>
+  <button class="fechar principal">Pronto</button>
+</dialog>
+
+<!-- Ambientes -->
+<dialog id="d-ambientes">
+  <h2>Trocar de ambiente</h2>
+  <p id="ambientes-aviso">Todo mundo da sala vai junto. O filme continua passando.</p>
+  <div id="ambientes-sala" class="ambientes"></div>
+  <button id="ir-ambiente" class="principal" disabled>Escolha um ambiente</button>
+  <button class="fechar secundario">Fechar</button>
+</dialog>
+<div id="cortina" aria-hidden="true"><span></span></div>
+
+<!-- Ajustes -->
+<dialog id="d-ajustes">
+  <h2>Ajustes</h2>
+  <label for="v-filme">Volume do filme</label><input type="range" id="v-filme" min="0" max="1" step="0.01">
+  <label for="v-voz">Volume das vozes</label><input type="range" id="v-voz" min="0" max="1" step="0.01">
+  <label class="marcar"><input type="checkbox" id="ptt"> Apertar para falar (segure V)</label>
+  <label for="sens">Sensibilidade do mouse</label><input type="range" id="sens" min="0.3" max="2.5" step="0.1">
+  <label for="grafico">Gráficos</label>
+  <select id="grafico"><option value="alto">Altos</option><option value="medio">Médios</option><option value="baixo">Leves</option></select>
+  <details>
+    <summary>Teclas</summary>
+    <dl id="teclas">
+      <dt>W A S D</dt><dd>andar (Shift corre)</dd><dt>Mouse</dt><dd>olhar (clique na sala)</dd>
+      <dt>Espaço</dt><dd>pular</dd><dt>H</dt><dd>esconder ou mostrar os botões</dd>
+      <dt>E</dt><dd>sentar, levantar, usar objetos</dd><dt>M</dt><dd>ligar ou desligar o microfone</dd>
+      <dt>V</dt><dd>falar, no modo apertar para falar</dd><dt>F</dt><dd>só o filme, em tela cheia</dd>
+      <dt>T</dt><dd>escrever no chat</dd><dt>1 a 8</dt><dd>reações</dd><dt>P</dt><dd>jogar pipoca</dd>
+      <dt>I</dt><dd>mostrar a qualidade recebida</dd>
+      <dt>G</dt><dd>emotes (depois, 1 a 6)</dd><dt>L</dt><dd>voltar ao saguão</dd><dt>K</dt><dd>começar o paintball</dd><dt>N</dt><dd>trocar o mapa ou a pista</dd><dt>J</dt><dd>personalizar o kart</dd><dt>U</dt><dd>pedir um drink no balcão do bar</dd><dt>Quadra</dt><dd>K começa, N troca de jogo, clique ou X chuta ou arremessa</dd><dt>Na pista</dt><dd>W S acelera e freia, A D vira, Espaço derrapa, E usa o item</dd><dt>Clique / X</dt><dd>atirar, no paintball</dd><dt>Z</dt><dd>dormir ou acordar</dd>
+      <dt>R</dt><dd>trocar de ambiente</dd><dt>B</dt><dd>buzinar (no drive-in)</dd>
+      <dt>O</dt><dd>ajustes</dd>
+    </dl>
+  </details>
+  <div class="linha"><button class="fechar principal">Pronto</button><button id="sair" class="secundario">Sair da sala</button></div>
+</dialog>
+</body>
+</html>
