@@ -1,6 +1,17 @@
 // Conexão WebSocket com a sala: mensagens JSON, sinal de vida e reconexão automática.
 import { FECHOU } from "./comum.js";
 
+/** Marca deste navegador (vale para todas as abas): entrar de novo derruba a entrada antiga. */
+const NAVEGADOR = (() => {
+  try {
+    let id = localStorage.getItem("cine-pipoca-navegador");
+    if (!id) localStorage.setItem("cine-pipoca-navegador", (id = crypto.randomUUID()));
+    return id;
+  } catch {
+    return undefined; // sem armazenamento, cada aba conta como uma pessoa
+  }
+})();
+
 const DEFINITIVOS = new Set([FECHOU.CHEIA, FECHOU.SUBSTITUIDA, FECHOU.ABUSO]);
 
 export class Rede {
@@ -25,7 +36,7 @@ export class Rede {
     // Uma rede que "engole" pacotes deixaria a conexão pendurada por minutos.
     const prazo = setTimeout(() => this.perdeu(ws, 0), 12_000);
 
-    ws.onopen = () => this.enviar({ t: "entrar", ...this.perfil, retomar: this.token ?? undefined });
+    ws.onopen = () => this.enviar({ t: "entrar", ...this.perfil, retomar: this.token ?? undefined, navegador: NAVEGADOR });
     ws.onmessage = ({ data }) => {
       if (ws !== this.ws) return;
       if (data === "pong") return void (this.aguardandoPong = false);

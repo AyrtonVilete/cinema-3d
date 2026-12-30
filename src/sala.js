@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { ACESSORIOS, PERSONAGENS, EMOTES, FECHOU, MAX_CHAT, MAX_NOME, MAX_PESSOAS, REACOES, COMIDAS } from "../public/js/comum.js";
+import { ACESSORIOS, PERSONAGENS, EMOTES, FECHOU, MAX_CHAT, MAX_NOME, MAX_PESSOAS, REACOES, COMIDAS, limparVisual, visualPronto } from "../public/js/comum.js";
 import { armaValida } from "../public/js/armas.js";
 import { TEMAS, TEMA_PADRAO, pontoInicial, temaValido } from "../public/js/temas.js";
 import { limparCarro } from "../public/js/kart.js";
@@ -234,6 +234,14 @@ export class Sala extends DurableObject {
       case "console": return this.acaoConsole(ws, dados, m);
       case "lan": return this.acaoLan(ws, dados, m);
       case "carro": return this.mudarCarro(ws, dados, m);
+      case "visual": {
+        const v = limparVisual(m.v);
+        if (!v) return this.punir(ws);
+        dados.visual = v;
+        dados.modelo = "";
+        ws.serializeAttachment(dados);
+        return this.transmitir({ t: "visual", id: dados.id, v }, ws);
+      }
       case "pista": return this.trocarPista(ws, dados, m);
       case "clima": return this.trocarClima(ws, dados, m);
       case "corrida": return this.pedirCorrida(ws, dados, m);
@@ -320,11 +328,12 @@ export class Sala extends DurableObject {
 
   entrar(ws, dados, m) {
     if (dados.id) return;
-    // Quem volta de uma queda apresenta o token antigo: a conexão fantasma sai antes.
-    if (typeof m.retomar === "string" && m.retomar.length === 36) {
-      for (const [velho, d] of this.presentes(ws)) {
-        if (d.token === m.retomar) this.sair(velho, FECHOU.SUBSTITUIDA, "Reconectado");
-      }
+    // Quem volta de uma queda apresenta o token antigo, e o mesmo navegador (outra aba, página
+    // reaberta) traz a mesma marca: nos dois casos a entrada antiga sai antes.
+    const uuid = (v) => (typeof v === "string" && v.length === 36 ? v : null);
+    const retomar = uuid(m.retomar), navegador = uuid(m.navegador);
+    for (const [velho, d] of this.presentes(ws)) {
+      if ((retomar && d.token === retomar) || (navegador && d.navegador === navegador)) this.sair(velho, FECHOU.SUBSTITUIDA, "Reconectado");
     }
     const pessoas = this.presentes(ws);
     if (pessoas.length >= MAX_PESSOAS) {
@@ -348,12 +357,14 @@ export class Sala extends DurableObject {
       desde: Date.now(),
       id: crypto.randomUUID().slice(0, 8),
       token: crypto.randomUUID(),
+      navegador, // nunca é enviado aos outros
       nome: limparTexto(m.nome, MAX_NOME) || "Visitante",
       cor: /^#[0-9a-f]{6}$/i.test(m.cor) ? m.cor.toLowerCase() : "#e8b04a",
       acess: Number.isInteger(m.acess) && ACESSORIOS[m.acess] ? m.acess : 0,
       estilo: Number.isInteger(m.estilo) && PERSONAGENS[m.estilo] ? m.estilo : 0,
       modelo: /^[a-z0-9-]{1,40}$/.test(m.modelo) ? m.modelo : "",
       p: pontoInicial(this.lugar({ area })),
+      visual: limparVisual(m.visual) ?? visualPronto(m.estilo, String(m.cor).toLowerCase(), m.acess),
       r: [0, 0],
       assento: -1,
       mudo: true,
@@ -667,8 +678,8 @@ Object.assign(Sala.prototype, Jogos, Minijogos, Castigo, Emulador, Lan, { limpar
 // ---------- validação ----------
 
 function publico(d) {
-  const { id, nome, cor, acess, estilo = 0, modelo = "", p, r, assento, mudo, pipoca, comida = -1, castigo = 0, emote = -1, area = "cinema", time = null, fora = false, carro, ag = 0, arma = 0 } = d;
-  return { id, nome, cor, acess, estilo, modelo, p, r, assento, mudo, pipoca, comida, castigo: Math.max(0, castigo - Date.now()), emote, area, time, fora, carro, ag, arma };
+  const { id, nome, cor, acess, estilo = 0, modelo = "", p, r, assento, mudo, pipoca, comida = -1, castigo = 0, emote = -1, area = "cinema", time = null, fora = false, carro, ag = 0, visual, arma = 0 } = d;
+  return { id, nome, cor, acess, estilo, modelo, visual, p, r, assento, mudo, pipoca, comida, castigo: Math.max(0, castigo - Date.now()), emote, area, time, fora, carro, ag, arma };
 }
 
 /** Remove caracteres de controle e de direção de texto, junta espaços e corta. */

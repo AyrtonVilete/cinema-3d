@@ -4,6 +4,7 @@ import { LUGARES } from "../lugares.js";
 const MODULOS = {
   saguao: () => import("./saguao.js"),
   kart: () => import("./garagem.js"),
+  atelie: () => import("./atelie.js"),
   quadra: () => import("./quadra.js"),
   diversao: () => import("./diversao.js"),
   lan: () => import("./lan.js"),

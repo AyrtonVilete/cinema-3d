@@ -4,7 +4,7 @@ import { LISTA } from "./consoles.js";
 import { CADEIRA, LUGARES_PC } from "./lanhouse.js";
 import { TEMAS } from "./temas.js";
 
-export const AREAS_IDS = ["saguao", "cinema", "bar", "arena", "kart", "quadra", "diversao", "lan", ...LISTA.map((c) => c.area)];
+export const AREAS_IDS = ["saguao", "atelie", "cinema", "bar", "arena", "kart", "quadra", "diversao", "lan", ...LISTA.map((c) => c.area)];
 export const ALVO = { x: 9.93, y: 1.7, z: -3.6 };
 export const BOLICHE = { x: -4.5, z: 3 };
 export const CESTA = { x: 4.5, z: 0.5, distancia: 5, altura: 2.7, abertura: 1.1 };
@@ -13,6 +13,7 @@ export const CONSOLE = { x: 0, z: -4.4, altura: 0.5 };
 export const TELAO = { x: 0, y: 2.75, z: -7.86, largura: 5.2, altura: 3.9 };
 export const mesinhasDe = (n) => Array.from({ length: n }, (_, i) => ({ x: (i - (n - 1) / 2) * 2.2, z: -1.5, altura: 0.45 }));
 export const PALCO_KART = { x: 0, z: -1.5 };
+export const PALCO_ATELIE = { x: -1.1, z: -2.6 };
 export const areaValida = (a) => AREAS_IDS.includes(a);
 
 const plano = () => 0;
@@ -140,7 +141,18 @@ export const AREAS = {
       porta(10.2, 5, "quadra", "Ir para a quadra", 2.2),
       porta(-10.2, -5.6, "emuladores", "Escolher uma sala de emuladores", 2.2),
       porta(10.2, -5.6, "lan", "Entrar na lan house", 2.2),
+      porta(-4, 9.2, "atelie", "Entrar no ateliê", 1.7),
     ],
+  },
+  atelie: {
+    nome: "Ateliê",
+    limites: { x0: -6, x1: 6, z0: -5, z1: 5 },
+    altura: 4.6,
+    piso: plano,
+    assentos: [],
+    inicio: { x: 0, z: 2.6, espalhar: 1.2 },
+    portas: [porta(0, 4.4, "saguao", "Voltar ao saguão", 1.6)],
+    mesas: [{ jogo: "atelie", x: PALCO_ATELIE.x, z: PALCO_ATELIE.z, alcance: 2.8, texto: "Trocar de visual" }],
   },
   bar: {
     nome: "Bar",

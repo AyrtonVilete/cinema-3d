@@ -5,3 +5,5 @@ public/vendor/
 test/capturas/
 .claude/
 public/personagens/*.vrm
+
+blender/tripo/

@@ -139,7 +139,7 @@ export class ModeloVrm {
     // Sentado, o quadril do modelo desce até a altura do assento.
     this.raiz.position.y = av.sentado ? QUADRIL_Y - this.quadrilY : 0;
     const dy = this.ombro.y + this.raiz.position.y - OMBRO.y; // quanto o ombro subiu
-    av.balde.position.y = 0.62 + dy;
+    av.balde.position.y += dy; // somado, para não perder o gesto da mordida
     if (av.copo) av.copo.position.y += dy;
     if (av.marcador) av.marcador.position.y = 0.66 + dy;
     if (av.colete) av.colete.position.y = 0.84 + dy;
@@ -167,7 +167,8 @@ export class ModeloVrm {
 
       av.pes[i].getWorldPosition(alvo);
       alvo.y += this.pe - 0.07;
-      lado.set(0, 0, -1).applyQuaternion(giroCorpo);
+      if (av.sentado) alvo.y += this.peSentado ?? 0;
+      lado.set(s * (av.joelho ?? 0), 0, -1).applyQuaternion(giroCorpo);
       alcancar([o[`${nome}UpperLeg`], o[`${nome}LowerLeg`], o[`${nome}Foot`]], alvo, lado);
     });
 

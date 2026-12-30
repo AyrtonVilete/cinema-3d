@@ -32,6 +32,7 @@
       <fieldset>
         <legend>Personagem</legend>
         <div id="personagens"></div>
+        <p class="dica">No saguão, o Ateliê deixa você montar o seu.</p>
       </fieldset>
       <fieldset>
         <legend>Acessório</legend>
@@ -85,6 +86,16 @@
     <p id="sinuca-vez" role="status"></p>
     <label for="barra-forca">Força</label> <meter id="barra-forca" min="0" max="1" low="0.4" high="0.75" optimum="0.2" value="0"></meter>
     <div id="sinuca-botoes" class="acoes"></div>
+  </section>
+  <section id="atelie-hud" hidden aria-label="Ateliê">
+    <div id="atelie-abas" class="escolhas"></div>
+    <div id="atelie-itens"></div>
+    <div class="acoes">
+      <button type="button" id="atelie-esquerda" class="secundario" aria-label="Girar para a esquerda">⟲</button>
+      <button type="button" id="atelie-direita" class="secundario" aria-label="Girar para a direita">⟳</button>
+      <button type="button" id="atelie-surpresa" class="secundario">Surpresa</button>
+      <button type="button" id="atelie-pronto" class="principal">Pronto</button>
+    </div>
   </section>
   <section id="domino-hud" hidden aria-label="Dominó">
     <p id="domino-placar"></p>
@@ -353,7 +364,7 @@
       <dt>V</dt><dd>falar, no modo apertar para falar</dd><dt>F</dt><dd>só o filme, em tela cheia</dd>
       <dt>T</dt><dd>escrever no chat</dd><dt>1 a 8</dt><dd>reações</dd><dt>P</dt><dd>jogar pipoca</dd>
       <dt>I</dt><dd>mostrar a qualidade recebida</dd>
-      <dt>G</dt><dd>emotes (depois, 1 a 6)</dd><dt>L</dt><dd>voltar ao saguão</dd><dt>K</dt><dd>começar o paintball</dd><dt>N</dt><dd>trocar o mapa ou a pista</dd><dt>J</dt><dd>personalizar o kart</dd><dt>Y</dt><dd>corrida com ou sem chuva (na chuva a pista escorrega)</dd><dt>U</dt><dd>pedir um drink no balcão do bar</dd><dt>Quadra</dt><dd>começar partida, trocar de jogo, clique ou chutar</dd><dt>Na pista</dt><dd>frente e trás aceleram e freiam, os lados viram, pular derrapa, usar solta o item</dd><dt>Clique / X</dt><dd>atirar, no paintball</dd><dt>Z</dt><dd>dormir ou acordar</dd>
+      <dt>G</dt><dd>emotes (depois, 1 a 7)</dd><dt>L</dt><dd>voltar ao saguão</dd><dt>K</dt><dd>começar o paintball</dd><dt>N</dt><dd>trocar o mapa ou a pista</dd><dt>J</dt><dd>personalizar o kart</dd><dt>Y</dt><dd>corrida com ou sem chuva (na chuva a pista escorrega)</dd><dt>U</dt><dd>pedir um drink no balcão do bar</dd><dt>Quadra</dt><dd>começar partida, trocar de jogo, clique ou chutar</dd><dt>Na pista</dt><dd>frente e trás aceleram e freiam, os lados viram, pular derrapa, usar solta o item</dd><dt>Clique / X</dt><dd>atirar, no paintball</dd><dt>Z</dt><dd>dormir ou acordar</dd>
       <dt>R</dt><dd>trocar de ambiente</dd><dt>B</dt><dd>buzinar (no drive-in)</dd>
       <dt>O</dt><dd>ajustes</dd>
     </dl>

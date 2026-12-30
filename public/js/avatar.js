@@ -1,4 +1,5 @@
-import { DORMIR, DURACAO_PULO, EMOTES, alturaPulo } from "./comum.js";
+import { DORMIR, DURACAO_PULO, EMOTES, alturaPulo, visualPronto } from "./comum.js";
+import { ModeloAnime, carregarAnime } from "./anime.js";
 import { criarComida, criarGaiola } from "./extras.js";
 // Bonequinhos dos participantes. A frente do avatar aponta para -z (yaw 0 = olhando a tela).
 import * as THREE from "three";
@@ -161,11 +162,15 @@ export class Avatar {
     enfeites[pessoa.acess]?.(this.enfeite, roupaEscura);
     // O que some se a pessoa usar um personagem .vrm.
     this.partes = [...this.corpo.children, ...this.grupo.children.filter((c) => c !== this.corpo && c !== this.sombra)];
+    // O boneco em código só aparece enquanto o modelo não chega.
+    const anime = () => this.vestirVisual(this.dados.visual);
     if (pessoa.modelo) {
       carregarModelo(pessoa.modelo).then((m) => {
-        if (m && !this.removido) this.vrm = new ModeloVrm(this, m);
+        if (this.removido) return;
+        if (m) this.vrm = new ModeloVrm(this, m);
+        else anime();
       });
-    }
+    } else anime();
 
     this.servir(pessoa.comida ?? (pessoa.pipoca ? 0 : -1));
 
@@ -178,6 +183,19 @@ export class Avatar {
     this.yaw = pessoa.r[0];
     this.pitch = pessoa.r[1];
     cena.add(this.grupo);
+  }
+
+  /** Monta (ou troca) o personagem com as peças escolhidas no ateliê. */
+  vestirVisual(visual) {
+    const v = (this.dados.visual = visual ?? visualPronto(this.dados.estilo, this.dados.cor, this.dados.acess));
+    return carregarAnime(v).then((base) => {
+      // Outra escolha pode ter chegado enquanto o arquivo baixava.
+      if (!base || this.removido || this.dados.visual !== v) return;
+      if (this.vrm && !this.vrm.anime && this.dados.modelo) return; // é um .vrm
+      if (this.vrm?.anime) this.vrm.soltar(this);
+      else if (this.vrm) this.corpo.remove(this.vrm.raiz);
+      this.vrm = new ModeloAnime(this, base, v);
+    });
   }
 
   placa(textura) {
@@ -295,6 +313,20 @@ export class Avatar {
         if (aberto) maos[1].position.set(0.58, 1.18 + Math.sin(b) * 0.1, -0.16);
         cabeca.rotation.z = s * 0.16;
         cabeca.rotation.x += Math.abs(Math.sin(b)) * 0.08;
+        break;
+      }
+      case "Batendo Coxa": {
+        // Agachado, mãos juntas lá no alto, e as coxas batendo uma na outra.
+        const batida = Math.abs(Math.sin(t * Math.PI * 2.5)); // 0 = coxas juntas
+        this.joelho = -0.3 + batida * 1.7;
+        if (!sentado) {
+          corpo.position.y = base - 0.27 - batida * 0.05;
+          corpo.rotation.x = -0.08;
+          pes.forEach((pe, i) => (pe.position.x = (i ? 1 : -1) * 0.17));
+        }
+        const balanco = Math.sin(t * Math.PI * 2.5) * 0.04;
+        for (const i of [0, 1]) mao(i, 0.015 + (i ? balanco : -balanco), 1.66, -0.1);
+        cabeca.rotation.z = balanco * 2;
         break;
       }
       case "Festa": {
@@ -493,6 +525,7 @@ export class Avatar {
     this.corpo.position.z = this.sentado ? 0.02 : 0;
     this.corpo.position.x = 0;
     this.corpo.rotation.set(0, 0, s * 0.07 * passo);
+    this.joelho = 0; // quanto os joelhos abrem (+) ou fecham (-); só os emotes mexem
     this.pes.forEach((pe, i) => {
       const lado = i ? 1 : -1;
       if (this.sentado) pe.position.set(lado * 0.14, 0.6 + this.sobe, -0.36);
@@ -586,7 +619,8 @@ export class Avatar {
     this.cena.remove(this.grupo);
     this.removido = true;
     // As cópias do .vrm dividem as formas; só saem da cena, sem descartar.
-    if (this.vrm) this.corpo.remove(this.vrm.raiz);
+    if (this.vrm?.anime) this.vrm.soltar(this);
+    else if (this.vrm) this.corpo.remove(this.vrm.raiz);
     this.grupo.traverse((o) => o.isMesh && o.geometry.dispose());
     this.nome.material.map.dispose();
     this.materiais.forEach((m) => m.dispose());

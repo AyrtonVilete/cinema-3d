@@ -3,7 +3,8 @@ import { alturaPulo, DURACAO_PULO } from "./comum.js";
 import * as THREE from "three";
 import { QUALIDADES, tetoPorPessoa } from "./adaptador.js";
 import { criarComida, criarGaiola } from "./extras.js";
-import { ACESSORIOS, COMIDAS, PERSONAGENS, DORMIR, EMOTES, FECHOU, REACOES, REGEX_SALA, normalizarSala } from "./comum.js";
+import { ACESSORIOS, COMIDAS, PERSONAGENS, DORMIR, EMOTES, FECHOU, REACOES, REGEX_SALA, normalizarSala, limparVisual, visualPronto } from "./comum.js";
+import { criarAtelie } from "./atelie.js";
 import { Avatar, criarBalde, criarCopo, criarMarcador } from "./avatar.js";
 import { lista as listaVrm } from "./vrm.js";
 import { criarCenario } from "./cenarios/index.js";
@@ -49,6 +50,8 @@ if (!QUALIDADES[prefs.qualidade]) prefs.qualidade = "auto";
 prefs.teclas = carregar(prefs.teclas);
 if (!temaValido(prefs.tema)) prefs.tema = TEMA_PADRAO;
 prefs.carro = limparCarro(prefs.carro ?? CARRO_PADRAO);
+prefs.visual = limparVisual(prefs.visual); // nulo até passar pelo ateliê
+const meuVisual = () => prefs.visual ?? visualPronto(prefs.estilo, prefs.cor, prefs.acess);
 function salvar() {
   try {
     localStorage.setItem("cine-pipoca", JSON.stringify(prefs));
@@ -72,6 +75,33 @@ let mapaDaArena = 0;
 let pistaEscolhida = 0;
 let climaEscolhido = 0; // 0 tempo seco, 1 chuva
 let temaSala = prefs.tema; // ambiente do cinema desta sala
+/**
+ * Quem está sentado no cinema ganha a vista limpa: devolve a função que diz se alguém,
+ * na posição `g`, fica na frente da tela. Fora da poltrona devolve nulo.
+ */
+function vistaDaPoltrona() {
+  const { cenario } = mundo;
+  if (!noCinema() || eu.assento < 0 || !cenario?.tela) return null;
+  const centro = cenario.pontoDaTela(0, 0);
+  const frente = Math.atan2(centro.x - camera.position.x, centro.z - camera.position.z);
+  const vista = (x, y, z) => {
+    const dx = x - camera.position.x, dz = z - camera.position.z, longe = Math.hypot(dx, dz);
+    const lado = Math.atan2(dx, dz) - frente;
+    return { lado: Math.atan2(Math.sin(lado), Math.cos(lado)), alto: Math.atan2(y - camera.position.y, longe), longe };
+  };
+  const cantos = [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]].map(([u, v]) => {
+    const c = cenario.pontoDaTela(u, v);
+    return vista(c.x, c.y, c.z);
+  });
+  const esquerda = Math.min(...cantos.map((c) => c.lado)), direita = Math.max(...cantos.map((c) => c.lado));
+  const base = Math.min(...cantos.map((c) => c.alto)), fundo = Math.min(...cantos.map((c) => c.longe));
+  return (g) => {
+    const cabeca = vista(g.x, g.y + 1.75, g.z);
+    const meio = Math.atan2(0.45, Math.max(0.3, cabeca.longe)); // meia largura de uma pessoa
+    return cabeca.longe < fundo && cabeca.alto > base && cabeca.lado > esquerda - meio && cabeca.lado < direita + meio;
+  };
+}
+
 const lugarAtual = () => (eu.area === "cinema" ? temaSala : eu.area);
 const noCinema = () => eu.area === "cinema";
 const aqui = (d) => (d.area ?? "cinema") === eu.area;
@@ -385,6 +415,12 @@ const receber = {
   },
   sinuca: (m) => jogos.sinuca(m),
   mira: (m) => jogos.mira(m),
+  visual({ id, v }) {
+    const avatar = pessoas.get(id)?.avatar;
+    if (!avatar) return;
+    avatar.dados.modelo = "";
+    avatar.vestirVisual(v);
+  },
   carro({ id, c }) {
     const d = pessoas.get(id)?.avatar.dados;
     if (d) d.carro = c;
@@ -1333,6 +1369,23 @@ const lan = criarLan({
   volume: () => prefs.volFilme,
 });
 const mesaAberta = () => lan.naTela || emulador.jogando || jogos.sinuca3d.aberta || jogos.domino3d.aberta || jogos.toto3d.aberta || arremesso.aberta;
+// Ateliê: o que se escolhe fica salvo e aparece na hora para os outros.
+let envioVisual = 0;
+const atelie = criarAtelie({
+  canvas,
+  ler: meuVisual,
+  gravar(v) {
+    prefs.visual = v;
+    prefs.modelo = "";
+    salvar();
+    mundo.cenario?.provar?.(v);
+    rede.perfil = { ...rede.perfil, visual: v, modelo: "" };
+    // Um clique atrás do outro vira um aviso só.
+    clearTimeout(envioVisual);
+    envioVisual = setTimeout(() => rede.enviar({ t: "visual", v: prefs.visual }), 250);
+  },
+  fechar: () => (controles.travado = false),
+});
 const arremesso = criarArremesso({
   eu, mundo, cena, som,
   enviar: (m) => rede.enviar(m),
@@ -1371,6 +1424,12 @@ function abrirJogo(jogo, n) {
     return arremesso.abrir(jogo);
   }
   if (jogo === "garagem") return $("d-kart").showModal();
+  if (jogo === "atelie") {
+    if (!mundo.cenario?.provar) return;
+    pararEmote();
+    controles.travado = true;
+    return atelie.abrir(mundo.cenario);
+  }
   if (jogo === "sinuca") {
     pararEmote();
     controles.travado = true;
@@ -1393,6 +1452,7 @@ function definirArea(area) {
   jogos.domino3d.fechar();
   jogos.toto3d.fechar();
   arremesso.fechar();
+  atelie.fechar();
   controles.travado = false;
   eu.area = areaValida(area) ? area : "cinema";
   rede.perfil = { ...rede.perfil, area: eu.area }; // ao reconectar, volta para o mesmo lugar
@@ -1597,7 +1657,7 @@ function sairDeCampo([x, z], time) {
   encerrarEmote();
   destinoDaSaida = { x, z };
   meuBoneco = new Avatar(cena, {
-    id: eu.id, nome: prefs.nome, cor: prefs.cor, acess: prefs.acess, estilo: prefs.estilo, modelo: prefs.modelo, mudo: eu.silenciado, pipoca: false,
+    id: eu.id, nome: prefs.nome, cor: prefs.cor, acess: prefs.acess, estilo: prefs.estilo, modelo: prefs.modelo, visual: meuVisual(), mudo: eu.silenciado, pipoca: false,
     p: [eu.pos.x, eu.pos.z], r: [controles.yaw, 0], assento: -1, area: eu.area, fora: true,
   }, mundo);
   meuBoneco.armar(time);
@@ -1652,7 +1712,7 @@ function fazerEmote(e) {
     // A câmera dá a volta para mostrar o boneco de frente.
     Object.assign(controles, { yaw: controles.yaw + Math.PI, pitch: -0.2 });
     meuBoneco = new Avatar(cena, {
-      id: eu.id, nome: prefs.nome, cor: prefs.cor, acess: prefs.acess, estilo: prefs.estilo, modelo: prefs.modelo, mudo: eu.silenciado, pipoca: eu.pipoca, comida: eu.comida,
+      id: eu.id, nome: prefs.nome, cor: prefs.cor, acess: prefs.acess, estilo: prefs.estilo, modelo: prefs.modelo, visual: meuVisual(), mudo: eu.silenciado, pipoca: eu.pipoca, comida: eu.comida,
       p: [eu.pos.x, eu.pos.z], r: [eu.emoteYaw, 0], assento: -1, area: eu.area,
     }, mundo);
     baldeNaMao.visible = false;
@@ -1693,6 +1753,10 @@ function aoTecla(codigo, evento) {
     if (codigo === "Escape") return sairDaCorrida();
     if (codigo === "KeyE") return corrida.usarItem();
     if (!["KeyM", "KeyV", "KeyH", "KeyT"].includes(codigo) && !/^Digit/.test(codigo)) return;
+  }
+  if (atelie.aberto) {
+    if (codigo === "Escape" || codigo === "KeyE") return atelie.fechar();
+    if (!["KeyM", "KeyV", "KeyH", "KeyT"].includes(codigo)) return;
   }
   // Com um controle na mão, sobra do cinema só o que não atrapalha o jogo.
   if (emulador.jogando) {
@@ -2011,6 +2075,9 @@ function opcoes(caixa, lista, chave, montar) {
     b.setAttribute("aria-pressed", String(prefs[chave] === v));
     b.onclick = () => {
       prefs[chave] = v;
+      // Escolha feita na entrada vale sobre o que veio do ateliê.
+      if (chave === "cor" && prefs.visual) prefs.visual.corCima = CORES.indexOf(v);
+      if (chave === "acess") prefs.visual = null;
       for (const x of caixa.children) x.setAttribute("aria-pressed", String(x === b));
     };
     caixa.append(b);
@@ -2030,15 +2097,17 @@ listaVrm.then((modelos) => {
   const caixa = $("personagens");
   const marcar = () => [...caixa.children].forEach((b, i) => {
     const o = opcoesDePersonagem[i];
-    b.setAttribute("aria-pressed", String(prefs.modelo ? o.modelo === prefs.modelo : !o.modelo && o.estilo === prefs.estilo));
+    b.setAttribute("aria-pressed", String(prefs.modelo ? o.modelo === prefs.modelo : o.meu ? !!prefs.visual : !prefs.visual && !o.modelo && o.estilo === prefs.estilo));
   });
+  if (prefs.visual) opcoesDePersonagem.push({ nome: "Meu visual", modelo: "", meu: prefs.visual });
   for (const o of opcoesDePersonagem) {
     const b = document.createElement("button");
     b.type = "button";
     b.textContent = o.nome;
     b.onclick = () => {
       prefs.modelo = o.modelo;
-      if (!o.modelo) prefs.estilo = o.estilo;
+      if (!o.modelo && !o.meu) prefs.estilo = o.estilo;
+      prefs.visual = o.meu ?? null;
       marcar();
     };
     caixa.append(b);
@@ -2082,7 +2151,7 @@ $("ingresso").addEventListener("submit", async (e) => {
   if (prefs.comMic) await ligarMicrofone();
   rede = new Rede({
     sala: codigo,
-    perfil: { carro: prefs.carro, area: areaDoConvite, nome, cor: prefs.cor, acess: prefs.acess, estilo: prefs.estilo, modelo: prefs.modelo, tema: prefs.tema, escolheu: escolheuTema },
+    perfil: { visual: prefs.visual, carro: prefs.carro, area: areaDoConvite, nome, cor: prefs.cor, acess: prefs.acess, estilo: prefs.estilo, modelo: prefs.modelo, tema: prefs.tema, escolheu: escolheuTema },
     aoReceber: (m) => Object.hasOwn(receber, m.t) && receber[m.t](m),
     aoCair: (n) => {
       esperaPalco?.({ ok: false, texto: "A conexão caiu. Tente de novo." });
@@ -2174,6 +2243,7 @@ function andar(dt, tempo) {
   camera.position.z += (eu.pos.z - camera.position.z) * k;
   camera.position.y = eu.y + solto + Math.sin(eu.passo) * 0.022 + (assento ? 0 : alturaPulo(tempo - inicioPulo));
   camera.rotation.set(controles.pitch, controles.yaw, eu.ag === 2 ? 0.06 : 0);
+  if (atelie.aberto) atelie.enquadrar(camera);
   // Luneta: aproxima e deixa a mira mais lenta, na mesma proporção.
   const fovNormal = camera.aspect < 1 ? 82 : 68;
   if (!podeAtirar()) paintball.soltar();
@@ -2275,6 +2345,7 @@ function quadro(agora) {
     camera.position.set(giro * 2.4, piso(0, inicio.z) + 2.7, inicio.z - 0.4);
     camera.lookAt(giro * -1.5, tela.y * 0.75, tela.z);
   }
+  const taparia = vistaDaPoltrona();
   for (const [id, p] of pessoas) {
     p.avatar.fala = som.nivel(id, agora);
     if (!aqui(p.avatar.dados)) {
@@ -2288,6 +2359,12 @@ function quadro(agora) {
     // Quem estiver colado na câmera não pode tampar a visão do próprio boneco.
     const g = p.avatar.grupo.position;
     p.avatar.grupo.visible = !(meuBoneco || mesaAberta()) || Math.hypot(g.x - camera.position.x, g.z - camera.position.z) > 1.4;
+    // Na poltrona, sem nomes e sem quem estiver entre você e a tela (só para você).
+    p.avatar.corpo.visible = !taparia?.(g);
+    if (taparia) {
+      p.avatar.nome.visible = false;
+      if (!p.avatar.corpo.visible) p.avatar.sombra.visible = false;
+    }
     p.item.classList.toggle("falando", p.avatar.falando);
   }
   if (lan.naTela) return; // o CS ocupa a tela inteira
@@ -2316,7 +2393,7 @@ requestAnimationFrame(quadro);
 if (["localhost", "127.0.0.1"].includes(location.hostname)) {
   window.cine = {
     get meuBoneco() { return meuBoneco; },
-    jogos, corrida, arremesso, quadra, paintball, emulador, lan,
+    jogos, corrida, arremesso, quadra, paintball, emulador, lan, atelie,
     eu, pessoas, malha, som, controles, mundo, cena, camera, render, TEMAS,
     get cenario() { return mundo.cenario; },
     get viaSfu() { return viaSfu; },
