@@ -122,6 +122,7 @@
     <button id="b-saguao" hidden><kbd>L</kbd><span>Saguão</span></button>
     <button id="b-partida" hidden><kbd>K</kbd><span>Começar partida</span></button>
     <button id="b-mapa" hidden><kbd>N</kbd><span>Mapa</span></button>
+    <button id="b-clima" hidden><kbd>Y</kbd><span>Tempo: seco ☀️</span></button>
     <button id="b-garagem" hidden><kbd>J</kbd><span>Meu kart</span></button>
     <button id="b-drink" hidden><kbd>U</kbd><span>Pedir um drink</span></button>
     <button id="b-chutar" hidden><kbd>X</kbd><span>Chutar</span></button>
@@ -241,16 +242,22 @@
   <label for="sens">Sensibilidade do mouse</label><input type="range" id="sens" min="0.3" max="2.5" step="0.1">
   <label for="grafico">Gráficos</label>
   <select id="grafico"><option value="alto">Altos</option><option value="medio">Médios</option><option value="baixo">Leves</option></select>
+  <details id="mudar-teclas">
+    <summary>Mudar as teclas</summary>
+    <p class="nota" id="aviso-tecla" role="status">Clique em uma ação e aperte a tecla nova. Esc cancela.</p>
+    <div id="lista-teclas"></div>
+    <button type="button" id="teclas-padrao" class="secundario">Voltar às teclas originais</button>
+  </details>
   <details>
-    <summary>Teclas</summary>
+    <summary>Ajuda das teclas</summary>
     <dl id="teclas">
-      <dt>W A S D</dt><dd>andar (Shift corre)</dd><dt>Mouse</dt><dd>olhar (clique na sala)</dd>
+      <dt data-teclas="KeyW KeyA KeyS KeyD">W A S D</dt><dd>andar (a tecla de correr acelera)</dd><dt>Mouse</dt><dd>olhar (clique na sala)</dd>
       <dt>Espaço</dt><dd>pular</dd><dt>H</dt><dd>esconder ou mostrar os botões</dd>
       <dt>E</dt><dd>sentar, levantar, usar objetos</dd><dt>M</dt><dd>ligar ou desligar o microfone</dd>
       <dt>V</dt><dd>falar, no modo apertar para falar</dd><dt>F</dt><dd>só o filme, em tela cheia</dd>
       <dt>T</dt><dd>escrever no chat</dd><dt>1 a 8</dt><dd>reações</dd><dt>P</dt><dd>jogar pipoca</dd>
       <dt>I</dt><dd>mostrar a qualidade recebida</dd>
-      <dt>G</dt><dd>emotes (depois, 1 a 6)</dd><dt>L</dt><dd>voltar ao saguão</dd><dt>K</dt><dd>começar o paintball</dd><dt>N</dt><dd>trocar o mapa ou a pista</dd><dt>J</dt><dd>personalizar o kart</dd><dt>U</dt><dd>pedir um drink no balcão do bar</dd><dt>Quadra</dt><dd>K começa, N troca de jogo, clique ou X chuta ou arremessa</dd><dt>Na pista</dt><dd>W S acelera e freia, A D vira, Espaço derrapa, E usa o item</dd><dt>Clique / X</dt><dd>atirar, no paintball</dd><dt>Z</dt><dd>dormir ou acordar</dd>
+      <dt>G</dt><dd>emotes (depois, 1 a 6)</dd><dt>L</dt><dd>voltar ao saguão</dd><dt>K</dt><dd>começar o paintball</dd><dt>N</dt><dd>trocar o mapa ou a pista</dd><dt>J</dt><dd>personalizar o kart</dd><dt>Y</dt><dd>corrida com ou sem chuva (na chuva a pista escorrega)</dd><dt>U</dt><dd>pedir um drink no balcão do bar</dd><dt>Quadra</dt><dd>começar partida, trocar de jogo, clique ou chutar</dd><dt>Na pista</dt><dd>frente e trás aceleram e freiam, os lados viram, pular derrapa, usar solta o item</dd><dt>Clique / X</dt><dd>atirar, no paintball</dd><dt>Z</dt><dd>dormir ou acordar</dd>
       <dt>R</dt><dd>trocar de ambiente</dd><dt>B</dt><dd>buzinar (no drive-in)</dd>
       <dt>O</dt><dd>ajustes</dd>
     </dl>

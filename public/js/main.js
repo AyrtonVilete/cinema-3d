@@ -14,6 +14,8 @@ import { Malha } from "./malha.js";
 import { Rede } from "./rede.js";
 import { Assinante, Publicador } from "./sfu.js";
 import { Som } from "./som.js";
+import { criarRealce } from "./realce.js";
+import { ACOES, carregar, fixa, rotulo, trocar } from "./teclas.js";
 import { TEMAS, TEMA_PADRAO, balanco, temaValido } from "./temas.js";
 import { criarJogos } from "./jogos.js";
 import { criarCorrida } from "./corrida.js";
@@ -41,6 +43,7 @@ try {
   Object.assign(prefs, JSON.parse(localStorage.getItem("cine-pipoca")));
 } catch { /* armazenamento bloqueado ou inválido */ }
 if (!QUALIDADES[prefs.qualidade]) prefs.qualidade = "auto";
+prefs.teclas = carregar(prefs.teclas);
 if (!temaValido(prefs.tema)) prefs.tema = TEMA_PADRAO;
 prefs.carro = limparCarro(prefs.carro ?? CARRO_PADRAO);
 function salvar() {
@@ -64,6 +67,7 @@ cena.add(camera);
 const mundo = { id: null, tema: TEMAS[prefs.tema], cenario: null };
 let mapaDaArena = 0;
 let pistaEscolhida = 0;
+let climaEscolhido = 0; // 0 tempo seco, 1 chuva
 let temaSala = prefs.tema; // ambiente do cinema desta sala
 const lugarAtual = () => (eu.area === "cinema" ? temaSala : eu.area);
 const noCinema = () => eu.area === "cinema";
@@ -85,6 +89,7 @@ function redimensionar() {
 }
 addEventListener("resize", redimensionar);
 redimensionar();
+const realce = criarRealce({ render, cena, camera });
 
 /** Troca o cenário. O antigo continua visível até o novo estar pronto. */
 async function carregarTema(id) {
@@ -291,6 +296,7 @@ const receber = {
     jogos.estado(m.jogos);
     definirMapa(m.jogos.mapa);
     definirPista(m.jogos.pista);
+    definirClima(m.jogos.clima);
     arremesso.estado(m.jogos.placares);
     quadra.receber({ q: m.jogos.quadra, evento: "entrada" });
     corrida.encerrar();
@@ -357,6 +363,10 @@ const receber = {
   carro({ id, c }) {
     const d = pessoas.get(id)?.avatar.dados;
     if (d) d.carro = c;
+  },
+  clima({ n, por }) {
+    definirClima(n);
+    if (eu.area === "kart") avisar(`${por === eu.id ? "Você" : pessoas.get(por)?.avatar.dados.nome ?? "Alguém"} ${n ? "chamou a chuva" : "pediu tempo seco"}.`);
   },
   pista({ n, por }) {
     definirPista(n);
@@ -563,9 +573,9 @@ function estadoDoMonitor() {
   const { id, aoVivo } = palco;
   const meu = id !== null && id === eu.id;
   const nome = pessoas.get(id)?.avatar.dados.nome;
-  return aoVivo ? { titulo: "NO AR", linha: meu ? "aperte E para parar" : `com ${nome}`, aoVivo: true }
+  return aoVivo ? { titulo: "NO AR", linha: meu ? `aperte ${rotulo("KeyE")} para parar` : `com ${nome}`, aoVivo: true }
     : id ? { titulo: "RESERVADO", linha: `${meu ? "você" : nome} está escolhendo a tela`, aoVivo: false }
-      : { titulo: "TRANSMITIR", linha: "chegue perto e aperte E", aoVivo: false };
+      : { titulo: "TRANSMITIR", linha: `chegue perto e aperte ${rotulo("KeyE")}`, aoVivo: false };
 }
 
 function definirPalco({ id, aoVivo, sfu = false }) {
@@ -989,7 +999,7 @@ async function ligarMicrofone() {
     await malha.definirMicrofone(trilha);
   } catch (e) {
     avisar(e.name === "NotAllowedError"
-      ? "Microfone bloqueado. Libere no cadeado da barra de endereço e aperte M."
+      ? "Microfone bloqueado. Libere no cadeado da barra de endereço e aperte o botão do microfone."
       : "Nenhum microfone disponível. Você entrou só para ouvir.", 7000);
     aplicarMicrofone();
   }
@@ -1003,7 +1013,7 @@ function aplicarMicrofone() {
   b.classList.toggle("ligado", ligado && m.enabled);
   b.classList.toggle("desligado", !ligado);
   b.setAttribute("aria-pressed", String(ligado));
-  b.lastElementChild.textContent = !m ? "Ligar microfone" : eu.silenciado ? "Mic desligado" : prefs.ptt ? "Segure V" : "Mic ligado";
+  b.lastElementChild.textContent = !m ? "Ligar microfone" : eu.silenciado ? "Mic desligado" : prefs.ptt ? `Segure ${rotulo("KeyV")}` : "Mic ligado";
   enviarEstado();
 }
 
@@ -1070,8 +1080,8 @@ COMIDAS.forEach(({ nome, icone }, n) => {
   b.onclick = () => {
     $("d-comida").close();
     servirComida(n);
-    if (n === 0) avisar(controles.toque ? "Pipoca quentinha!" : "Pipoca quentinha! Aperte P para jogar.");
-    else avisar(`${nome} na mão!${controles.toque ? "" : " Aperte P para comer."}`);
+    if (n === 0) avisar(controles.toque ? "Pipoca quentinha!" : `Pipoca quentinha! Aperte ${rotulo("KeyP")} para jogar.`);
+    else avisar(`${nome} na mão!${controles.toque ? "" : ` Aperte ${rotulo("KeyP")} para comer.`}`);
     som.efeito("pipoca");
   };
   $("comidas").append(b);
@@ -1221,7 +1231,8 @@ function irPara(area) {
 const fecharJanelas = () => document.querySelectorAll("dialog[open]").forEach((d) => d.close());
 
 const corrida = criarCorrida({
-  eu, cena, camera, controles, som, avisar,
+  eu, cena, camera, controles, som, avisar, render,
+  grafico: () => prefs.grafico,
   enviar: (m) => rede.enviar(m),
   nomeDe: (id) => pessoas.get(id)?.avatar.dados.nome,
   corDe: (id) => (id === eu.id ? prefs.cor : pessoas.get(id)?.avatar.dados.cor ?? "#e8b04a"),
@@ -1231,6 +1242,16 @@ const corrida = criarCorrida({
     pintarBarra();
   },
 });
+
+function definirClima(n = 0) {
+  climaEscolhido = n ? 1 : 0;
+  $("b-clima").lastElementChild.textContent = climaEscolhido ? "Tempo: chuva 🌧️" : "Tempo: seco ☀️";
+}
+
+function trocarClima() {
+  if (eu.area === "kart" && !corrida.ativa) rede.enviar({ t: "clima", n: 1 - climaEscolhido });
+}
+$("b-clima").onclick = trocarClima;
 
 function definirPista(n) {
   pistaEscolhida = n;
@@ -1350,6 +1371,7 @@ function pintarBarra() {
   $("b-mapa").hidden = !parada && !kart && (eu.area !== "arena" || eu.time !== null);
   $("b-mapa").lastElementChild.textContent = kart ? `Pista: ${PISTAS[pistaEscolhida].nome}` : naQuadra ? `Jogo: ${MODALIDADES[quadra.estado.modo]}` : `Mapa: ${MAPAS[mapaDaArena].nome}`;
   $("b-garagem").hidden = !kart;
+  $("b-clima").hidden = !kart;
   $("b-ambientes").hidden = !noCinema();
   $("b-cheia").hidden = !noCinema();
   $("b-saguao").hidden = eu.area === "saguao" || eu.time !== null;
@@ -1580,7 +1602,7 @@ function fazerEmote(e) {
   eu.emote = e;
   meuBoneco?.definirEmote(e);
   rede.enviar({ t: "emote", e });
-  if (e === DORMIR && !controles.toque) avisar("Dormindo… aperte Z para acordar.");
+  if (e === DORMIR && !controles.toque) avisar(`Dormindo… aperte ${rotulo("KeyZ")} para acordar.`);
 }
 
 function abrirEmotes() {
@@ -1601,7 +1623,7 @@ function pular() {
 /** Esconde botões, nomes dos painéis e o ponto central. */
 function alternarTelaLimpa() {
   const limpa = corpo.toggle("limpo");
-  if (limpa && !controles.toque) avisar("Tela limpa. Aperte H para mostrar os botões de novo.");
+  if (limpa && !controles.toque) avisar(`Tela limpa. Aperte ${rotulo("KeyH")} para mostrar os botões de novo.`);
 }
 
 function aoTecla(codigo, evento) {
@@ -1651,6 +1673,7 @@ function aoTecla(codigo, evento) {
     case "KeyL": irPara("saguao"); break;
     case "KeyK": comecarPartida(); break;
     case "KeyN": proximoMapa(); break;
+    case "KeyY": trocarClima(); break;
     case "KeyC": pedirDeslize(); break;
     case "KeyQ": if (eu.area === "arena") paintball.escolher((paintball.arma + 1) % ARMAS.length); break;
     case "KeyU": pedirDrink(); break;
@@ -1744,6 +1767,70 @@ $("b-medidor").onclick = alternarMedidor;
 $("b-ambientes").onclick = abrirAmbientes;
 $("b-brinquedo").onclick = brincar;
 $("b-ajustes").onclick = () => abrirJanela("d-ajustes");
+
+// ---------- troca de teclas ----------
+
+/** Escreve a tecla de cada um nos botões e na ajuda. */
+function rotularTeclas() {
+  for (const el of document.querySelectorAll("kbd, #teclas dt")) {
+    // Na primeira vez, descobre pela letra escrita no HTML qual é a ação.
+    const texto = el.textContent.trim();
+    el.dataset.teclas ??= /^[A-Z]$/.test(texto) ? `Key${texto}` : texto === "Espaço" ? "Space" : "";
+    if (el.dataset.teclas) el.textContent = el.dataset.teclas.split(" ").map(rotulo).join(" ");
+  }
+}
+
+let esperando = null; // ação que aguarda a tecla nova
+
+function listarTeclas() {
+  $("lista-teclas").replaceChildren(...ACOES.map(([acao, nome]) => {
+    const b = Object.assign(document.createElement("button"), { type: "button", className: "secundario" });
+    b.dataset.acao = acao;
+    b.append(Object.assign(document.createElement("span"), { textContent: nome }),
+      Object.assign(document.createElement("strong"), { textContent: esperando === acao ? "aperte…" : rotulo(acao) }));
+    b.classList.toggle("esperando", esperando === acao);
+    b.onclick = () => {
+      esperando = acao;
+      listarTeclas();
+    };
+    return b;
+  }));
+}
+
+function teclasMudaram(aviso) {
+  esperando = null;
+  controles.teclas.clear();
+  salvar();
+  listarTeclas();
+  rotularTeclas();
+  aplicarMicrofone();
+  mundo.cenario?.definirMonitor(estadoDoMonitor());
+  $("aviso-tecla").textContent = aviso;
+}
+
+addEventListener("keydown", (e) => {
+  if (!esperando) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if (e.code === "Escape") return teclasMudaram("Cancelado.");
+  if (fixa(e.code) || !e.code) {
+    $("aviso-tecla").textContent = "Essa tecla é fixa (números, Enter, Esc, Ctrl, Alt…). Escolha outra.";
+    return;
+  }
+  const { trocas, outra } = trocar(esperando, e.code, e.key);
+  prefs.teclas = trocas;
+  teclasMudaram(outra ? `Feito. “${outra}” ficou com a tecla antiga.` : "Tecla trocada.");
+}, true);
+
+$("teclas-padrao").onclick = () => {
+  prefs.teclas = carregar({});
+  teclasMudaram("Teclas originais de volta.");
+};
+$("d-ajustes").addEventListener("close", () => {
+  if (esperando) teclasMudaram("");
+});
+listarTeclas();
+rotularTeclas();
 REACOES.forEach((r, i) => {
   const b = Object.assign(document.createElement("button"), { textContent: r, title: `Tecla ${i + 1}` });
   b.onclick = () => reagir(i);
@@ -1959,7 +2046,7 @@ function abrirSala() {
   document.activeElement?.blur?.();
   mensagem(controles.toque
     ? "Use o controle para andar e arraste para olhar."
-    : "Clique na sala para olhar em volta e ande com W A S D. As teclas estão em Ajustes (O).");
+    : `Clique na sala para olhar em volta e ande com ${["KeyW", "KeyA", "KeyS", "KeyD"].map(rotulo).join(" ")}. As teclas estão em Ajustes (${rotulo("KeyO")}).`);
 }
 $("convite").onclick = () => copiarConvite(rede.sala);
 addEventListener("pagehide", () => rede?.ws?.close(1000));
@@ -2092,6 +2179,10 @@ function quadro(agora) {
       for (const [id, p] of pessoas) p.avatar.grupo.visible = false;
       for (const [id, p] of pessoas) p.item.classList.toggle("falando", som.nivel(id, agora) > 0);
       corrida.quadro(dt);
+      if (corrida.ativa) {
+        realce.pausar();
+        return corrida.desenhar();
+      }
       return render.render(cena, camera);
     }
     andar(dt, tempo);
@@ -2134,7 +2225,10 @@ function quadro(agora) {
     for (const { avatar } of pessoas.values()) porArea[avatar.dados.area] = (porArea[avatar.dados.area] ?? 0) + 1;
     mundo.cenario.contar(porArea);
   }
-  render.render(cena, camera);
+  realce.desenhar(dt, {
+    cenario: mundo.cenario, id: mundo.id, grafico: prefs.grafico, toque: controles.toque,
+    luz: mundo.cenario?.luz ?? 1, filme: !!mundo.cenario?.video, foco: camera.position,
+  });
 }
 requestAnimationFrame(quadro);
 

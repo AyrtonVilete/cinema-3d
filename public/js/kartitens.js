@@ -1,6 +1,7 @@
 // Itens da corrida: caixas espalhadas pela pista, sorteio e efeitos.
 // Cada navegador decide só se o PRÓPRIO kart foi atingido e avisa os outros.
 import * as THREE from "three";
+import { rotulo } from "./teclas.js";
 import { pesosDosItens, tracado } from "./kart.js";
 
 export const ITENS = {
@@ -53,7 +54,7 @@ export function criarItens({ corrida, eu, enviar, som, avisar, nomeDe }) {
   const botao = document.getElementById("kart-item");
   function pintar() {
     botao.disabled = !item;
-    botao.textContent = sorteio > 0 ? "🎲 sorteando…" : item ? `${ITENS[item].icone} ${ITENS[item].nome} (E)` : "Sem item";
+    botao.textContent = sorteio > 0 ? "🎲 sorteando…" : item ? `${ITENS[item].icone} ${ITENS[item].nome} (${rotulo("KeyE")})` : "Sem item";
   }
   pintar();
 

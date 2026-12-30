@@ -1,6 +1,7 @@
 // Lado do navegador da quadra. Cada um simula as bolas e avisa o que o PRÓPRIO boneco fez
 // (chutou, pegou, arremessou, foi queimado); o servidor guarda o placar e repassa.
 import * as THREE from "three";
+import { rotulo } from "./teclas.js";
 import { CAMPO_QUADRA as C, CENTRO, DURACAO_PEGA, MODALIDADES, RAIO_BOLA, bolaEm, passoFutebol, passoQueimada } from "./bolas.js";
 
 /** `ctx`: eu, pessoas, controles, camera, som, avisar, enviar, nomeDe, mundo, teleportar. */
@@ -21,8 +22,8 @@ export function criarQuadra(ctx) {
     c.definirModo(q.modo);
     const placar = `Azul ${q.placar[0]} × ${q.placar[1]} Vermelho`;
     if (!q.ativa) c.escrever(MODALIDADES[q.modo].toUpperCase(), q.modo === 0 ? `${placar} · K começa, N troca de jogo` : "K começa, N troca de jogo");
-    else if (q.modo === 0) c.escrever(placar, "Futebol: clique ou X para chutar");
-    else if (q.modo === 1) c.escrever("QUEIMADA", "Passe na bola para pegar, clique ou X para arremessar");
+    else if (q.modo === 0) c.escrever(placar, `Futebol: clique ou ${rotulo("KeyX")} para chutar`);
+    else if (q.modo === 1) c.escrever("QUEIMADA", `Passe na bola para pegar, clique ou ${rotulo("KeyX")} para arremessar`);
     else c.escrever(`${nome(q.pegador) === "você" ? "VOCÊ está" : `${nome(q.pegador)} está`} pegando`, `Faltam ${Math.max(0, Math.ceil((fimPega - performance.now()) / 1000))} s`);
   }
 

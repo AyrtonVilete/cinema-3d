@@ -30,6 +30,21 @@ export const LATAO = { color: "#c79a4b", metalness: 0.6, roughness: 0.35 };
 export const padrao = (o) => new THREE.MeshStandardMaterial({ roughness: 0.7, ...o });
 export const basico = (o) => new THREE.MeshBasicMaterial(o);
 export const aditivo = (o) => basico({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, ...o });
+// Ruído 3D das nuvens, um só para todos os céus.
+let ruido = null;
+function ruidoDasNuvens() {
+  if (ruido) return ruido;
+  const n = 32, dados = new Uint8Array(n ** 3);
+  for (let i = 0, s = 7; i < dados.length; i++) dados[i] = ((s = (s * 16807) % 2147483647) / 2147483647) * 255;
+  ruido = new THREE.Data3DTexture(dados, n, n, n);
+  ruido.format = THREE.RedFormat;
+  ruido.minFilter = ruido.magFilter = THREE.LinearFilter;
+  ruido.wrapS = ruido.wrapT = ruido.wrapR = THREE.RepeatWrapping;
+  ruido.unpackAlignment = 1;
+  ruido.needsUpdate = true;
+  return ruido;
+}
+
 export const caixa = (l, a, p, r = 0) => (r ? new RoundedBoxGeometry(l, a, p, 2, r) : new THREE.BoxGeometry(l, a, p));
 
 /** Une peças com e sem índice em uma geometria só. */
@@ -127,17 +142,45 @@ export class CenarioBase {
 
   ceu(topo, meio, horizonte, raio = 55) {
     const mat = new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { a: { value: new THREE.Color(topo) }, b: { value: new THREE.Color(meio) }, c: { value: new THREE.Color(horizonte) } },
+      side: THREE.BackSide, depthWrite: false, fog: false, defines: { PASSOS: this.leve ? 0 : 16 },
+      uniforms: { a: { value: new THREE.Color(topo) }, b: { value: new THREE.Color(meio) }, c: { value: new THREE.Color(horizonte) },
+        ruido: { value: ruidoDasNuvens() }, tempo: { value: 0 } },
       vertexShader: "varying vec3 v; void main(){ v = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }",
-      fragmentShader: `uniform vec3 a,b,c; varying vec3 v;
+      fragmentShader: `precision highp sampler3D;
+        uniform vec3 a,b,c; uniform sampler3D ruido; uniform float tempo; varying vec3 v;
+        float densidade(vec3 p){
+          p = p * 0.0015 + vec3(tempo * 0.004, 0., tempo * 0.0015);
+          float d = texture(ruido, p).r * 0.76 + texture(ruido, p * 2.3).r * 0.2 + texture(ruido, p * 4.7).r * 0.04;
+          return smoothstep(0.56, 0.86, d);
+        }
         void main(){ float h = clamp(v.y,0.,1.); vec3 k = mix(c,b,smoothstep(0.,.22,h)); k = mix(k,a,smoothstep(.15,.75,h));
+          #if PASSOS > 0
+          if (v.y > 0.03) {
+            // Nuvens de volume: cor tirada do próprio céu, mais clara onde são finas.
+            float claro = dot(b, vec3(0.3, 0.6, 0.1));
+            vec3 cima = mix(mix(b, c, 0.55) * 1.1, vec3(1.), claro), baixo = mix(a, b, 0.6);
+            float t = 140. / v.y, passo = 90. / v.y / float(PASSOS), livre = 1.;
+            vec3 soma = vec3(0.);
+            for (int i = 0; i < PASSOS; i++) {
+              vec3 p = v * t;
+              float d = densidade(p);
+              if (d > 0.01) {
+                float al = 1. - exp(-d * passo * 0.04);
+                soma += livre * al * mix(baixo, cima, clamp(d - densidade(p + vec3(8., 20., 8.)) * 0.8 + 0.3, 0., 1.));
+                livre *= 1. - al;
+              }
+              t += passo;
+            }
+            k = mix(k, k * livre + soma, smoothstep(0.05, 0.4, v.y) * 0.75);
+          }
+          #endif
           gl_FragColor = vec4(k,1.);
           #include <colorspace_fragment>
         }`,
     });
     const m = this.malha(new THREE.SphereGeometry(raio, 32, 18), mat);
     m.renderOrder = -10;
+    m.onBeforeRender = () => (mat.uniforms.tempo.value = performance.now() / 1000);
     return m;
   }
 

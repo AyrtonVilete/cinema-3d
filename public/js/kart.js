@@ -6,6 +6,8 @@ import { PISTAS_REAIS } from "./pistas-reais.js";
 export const VOLTAS = 3;
 const PASSO = 3; // metros entre os pontos do traçado
 const VEL_MAX = 42, VEL_TURBO = 56, VEL_GRAMA = 17, VEL_RE = 9;
+// Na chuva (`k.molhado`) os pneus agarram menos, o freio rende menos e o turbo arranca devagar.
+const CHUVA = { agarre: 0.5, freio: 0.65, motor: 0.85 };
 
 // Cada pista é uma linha fechada que passa pelos pontos [x, z].
 const INVENTADAS = [
@@ -194,8 +196,9 @@ export function dirigir(k, entrada, pista, dt) {
   k.turbo = Math.max(0, k.turbo - dt);
   const max = turbo ? VEL_TURBO : k.patinando > 0 ? 7 : k.fora ? VEL_GRAMA : VEL_MAX;
   if (turbo) k.vel += 36 * dt;
+  else if (entrada.acel > 0 && k.molhado) k.vel += 19 * CHUVA.motor * entrada.acel * (1 - Math.max(0, k.vel) / (VEL_MAX * 1.25)) * dt;
   else if (entrada.acel > 0) k.vel += 19 * entrada.acel * (1 - Math.max(0, k.vel) / (VEL_MAX * 1.25)) * dt;
-  else if (entrada.acel < 0) k.vel += 40 * entrada.acel * dt;
+  else if (entrada.acel < 0) k.vel += 40 * (k.molhado ? CHUVA.freio : 1) * entrada.acel * dt;
   else k.vel -= Math.sign(k.vel) * Math.min(Math.abs(k.vel), 6 * dt);
   if (k.vel > max) k.vel = Math.max(max, k.vel - (k.fora ? 30 : 12) * dt);
   k.vel = Math.max(-VEL_RE, k.vel);
@@ -214,7 +217,7 @@ export function dirigir(k, entrada, pista, dt) {
   const volante = (derrapa ? 2.7 : 2.1) * limitar(k.vel / 9, -1, 1) * (1 - 0.3 * limitar((k.vel - 20) / 25, 0, 1));
   k.ang -= entrada.giro * volante * dt;
   // O carro vai para onde estava indo até os pneus agarrarem.
-  const agarre = derrapa ? aderencia * 0.4 : aderencia;
+  const agarre = (derrapa ? aderencia * 0.4 : aderencia) * (k.molhado ? CHUVA.agarre : 1);
   k.rumo += diferenca(k.ang, k.rumo) * Math.min(1, agarre * dt);
   // O empurrão de uma batida vai sumindo.
   k.x += (Math.sin(k.rumo) * k.vel + k.ex) * dt;

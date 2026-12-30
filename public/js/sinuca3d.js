@@ -1,5 +1,6 @@
 // Sinuca jogada na própria mesa do bar: câmera atrás da branca, taco que se puxa e solta.
 import * as THREE from "three";
+import { rotulo } from "./teclas.js";
 import { SINUCA_3D } from "./lugares.js";
 import { MESA, passo, taco } from "./sinuca.js";
 
@@ -69,7 +70,7 @@ export function criarSinuca3d(ctx) {
         : `${aviso ? `${aviso} ` : ""}${minhaVez() ? (ctx.toque() ? "Sua vez: arraste para o lado para mirar; puxe para baixo e solte." : "Sua vez: mova o mouse para mirar; segure, puxe para baixo e solte.") : `Vez de ${nome(jogadores[vez])}.`}`;
     $("sinuca-botoes").replaceChildren(
       ...(!sentado && jogadores.length < 2 ? [botao("Sentar à mesa", () => ctx.enviar({ t: "sinuca", acao: "sentar" }), "principal")] : []),
-      botao(deCima ? "Ver de trás do taco (C)" : "Ver de cima (C)", trocarVista),
+      botao(deCima ? `Ver de trás do taco (${rotulo("KeyC")})` : `Ver de cima (${rotulo("KeyC")})`, trocarVista),
       ...(sentado ? [botao("Nova partida", () => ctx.enviar({ t: "sinuca", acao: "novo" })), botao("Sair da mesa", () => ctx.enviar({ t: "sinuca", acao: "sair" }))] : []),
       botao("Voltar ao bar (Esc)", fechar),
     );

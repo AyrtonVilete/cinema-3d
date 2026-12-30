@@ -1,5 +1,6 @@
 // Totó na mesa do bar: câmera do seu lado da mesa, mouse move as varas e clique chuta.
 import * as THREE from "three";
+import { rotulo, traduzir } from "./teclas.js";
 import { MESA_TOTO } from "./lugares.js";
 import { CAMPO, CHUTE, CORES_TIMES, GOLS, NOMES_TIMES, VARAS, avancoDoPe, donoDaVara, timeDaVaga } from "./toto.js";
 
@@ -97,7 +98,7 @@ export function criarToto3d(ctx) {
     const j = eu();
     const time = (t) => jogadores.filter((x) => timeDaVaga(x.vaga) === t).map((x) => nome(x.id)).join(" e ") || "vazio";
     $("toto-placar").textContent = `🔵 ${time(0)}  ${placar[0]} × ${placar[1]}  ${time(1)} 🔴`;
-    const comoJogar = ctx.toque() ? "Arraste para mover as varas e toque em Chutar." : "Mouse (ou W e S) move as varas; clique ou Espaço chuta.";
+    const comoJogar = ctx.toque() ? "Arraste para mover as varas e toque em Chutar." : `Mouse (ou ${rotulo("KeyW")} e ${rotulo("KeyS")}) move as varas; clique ou ${rotulo("Space")} chuta.`;
     const parceiro = j && jogadores.find((x) => x !== j && timeDaVaga(x.vaga) === timeDaVaga(j.vaga));
     const posicao = parceiro ? (j.vaga < parceiro.vaga ? "Você defende. " : "Você ataca. ") : "";
     $("toto-vez").textContent = ativa ? `${aviso ? `${aviso} ` : ""}${j ? `${posicao}${comoJogar}` : "Partida em andamento."}`
@@ -197,7 +198,7 @@ export function criarToto3d(ctx) {
     }
     return false;
   }
-  addEventListener("keyup", (e) => aberta && teclar(e.code, false));
+  addEventListener("keyup", (e) => aberta && teclar(traduzir(e.code), false));
 
   function receber(nova) {
     mesa = nova;

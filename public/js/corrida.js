@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { VOLTAS, alturaDoPulo, bater, dirigir, largada, largar, novoKart, progresso, tracado, vacuo } from "./kart.js";
 import { criarKart, soltarKart } from "./kartmodelo.js";
 import { criarItens } from "./kartitens.js";
+import { ajustes, arquibancadas, asfaltar, criarVisual } from "./kartvisual.js";
 import { letreiro } from "./cenarios/lugar.js";
 import { etiqueta } from "./texturas.js";
 
@@ -29,16 +30,19 @@ function faixa(lista, de, ate, y, cores) {
   return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }));
 }
 
-function montarPista(n) {
+function montarPista(n, { chuva, nivel, relogio }) {
   const { lista, largura, cores, cenario, turbos, borda } = tracado(n);
   const quantos = lista.length;
   const g = new THREE.Group();
   const chao = new THREE.Mesh(new THREE.PlaneGeometry(borda.x1 - borda.x0 + 1400, borda.z1 - borda.z0 + 1400), mat(cores.chao, { roughness: 1 }));
   chao.rotation.x = -Math.PI / 2;
+  chao.receiveShadow = true;
   chao.position.set((borda.x0 + borda.x1) / 2, -0.06, (borda.z0 + borda.z1) / 2);
   g.add(chao);
   const meia = largura / 2;
-  g.add(faixa(lista, -meia, meia, 0, [cores.asfalto]));
+  const asfalto = faixa(lista, -meia, meia, 0, [cores.asfalto]);
+  asfaltar(asfalto, cores.asfalto, chuva);
+  g.add(asfalto);
   g.add(faixa(lista, meia, meia + 0.8, 0.012, ["#e2373f", "#f4f1e6"]));
   g.add(faixa(lista, -meia - 0.8, -meia, 0.012, ["#e2373f", "#f4f1e6"]));
 
@@ -67,6 +71,7 @@ function montarPista(n) {
       m.setMatrixAt(i, obj.matrix);
     });
     g.add(m);
+    return m;
   };
   const muro = meia + 5.2;
   // A pista passa perto dela mesma em alguns pontos: nada de mureta no meio do asfalto.
@@ -91,7 +96,14 @@ function montarPista(n) {
       if (longe(x, z, meia + 2)) beira.push([x, 0.45, z, 1, Math.atan2(a.tx, a.tz)]);
     }
   }
-  instancias(new THREE.BoxGeometry(0.5, 0.9, 3), mat(cores.enfeite), beira);
+  // Mureta pintada em trechos, como nos autódromos.
+  const mureta = instancias(new THREE.BoxGeometry(0.5, 0.9, 6), mat("#ffffff"), beira);
+  const tintas = [cores.enfeite, "#f4f1e6", "#2f81f7", "#e2373f"].map((c) => new THREE.Color(c));
+  beira.forEach((_, i) => mureta.setColorAt(i, tintas[Math.floor(i / 14) % tintas.length]));
+
+  const torcida = arquibancadas(lista, muro, longe, nivel.torcida, cores.enfeite, relogio);
+  g.add(torcida.grupo);
+  g.userData.torcedores = torcida.quantos;
 
   // Placas de distância antes da linha, para dar noção de velocidade.
   let semente = n * 97 + 13;
@@ -102,7 +114,7 @@ function montarPista(n) {
       const a = lista[i];
       const d = (muro + 5 + sorte() * sorte() * 55) * l;
       const [x, z] = [a.x - a.tz * d, a.z + a.tx * d];
-      if (sorte() < 0.55 && longe(x, z, muro + 3)) lugares.push([x, z, 0.8 + sorte() * 1.1, sorte() * 6]);
+      if (sorte() < 0.55 && longe(x, z, muro + 3) && !torcida.ocupa(x, z)) lugares.push([x, z, 0.8 + sorte() * 1.1, sorte() * 6]);
     }
   }
   const em = (y) => lugares.map(([x, z, e, giro]) => [x, y * e, z, e, giro]);
@@ -119,23 +131,6 @@ function montarPista(n) {
   } else if (cenario === "arvores") {
     instancias(new THREE.CylinderGeometry(0.35, 0.5, 3, 7), mat("#5a3b22"), em(1.5));
     instancias(new THREE.IcosahedronGeometry(2.6, 0), mat("#2f7a34", { flatShading: true }), em(4.6));
-    // Arquibancadas ao lado da reta de largada.
-    for (const l of [-1, 1]) {
-      for (let i = -12; i <= 12; i += 6) {
-        const a = lista[(i + quantos) % quantos];
-        const [x, z] = [a.x - a.tz * (muro + 5) * l, a.z + a.tx * (muro + 5) * l];
-        if (!longe(x, z, muro + 1)) continue;
-        const arq = new THREE.Group();
-        arq.position.set(x, 0, z);
-        arq.rotation.y = Math.atan2(a.tx, a.tz);
-        for (let degrau = 0; degrau < 4; degrau++) {
-          const d = new THREE.Mesh(new THREE.BoxGeometry(2, 1 + degrau, 16), mat(degrau % 2 ? cores.enfeite : "#8b919c"));
-          d.position.set(-l * (degrau * 2 - 3), (1 + degrau) / 2, 0);
-          arq.add(d);
-        }
-        g.add(arq);
-      }
-    }
   } else {
     instancias(new THREE.CylinderGeometry(0.15, 0.2, 2.6, 6), mat("#4f8a2f"), lugares.flatMap(([x, z]) => [[x, 1.3, z], [x + 1, 1.3, z + 0.6], [x - 0.6, 1.3, z + 1.1]]));
     instancias(new THREE.SphereGeometry(0.34, 8, 6), mat(cores.enfeite), lugares.flatMap(([x, z]) => [[x, 2.6, z], [x + 1, 2.6, z + 0.6], [x - 0.6, 2.6, z + 1.1]]));
@@ -167,10 +162,6 @@ function montarPista(n) {
   }
   g.add(portico);
 
-  const ceu = new THREE.HemisphereLight("#ffffff", cores.chao, cenario === "predios" ? 1.4 : 2);
-  const sol = new THREE.DirectionalLight("#ffe7c2", cenario === "predios" ? 0.6 : 1.6);
-  sol.position.set(30, 60, 20);
-  g.add(ceu, sol);
   return g;
 }
 
@@ -197,6 +188,7 @@ export function criarCorrida(ctx) {
 
   function encerrar() {
     if (!atual) return;
+    atual.visual.fim();
     for (const c of atual.corredores.values()) soltarKart(c.modelo);
     atual.grupo.traverse((o) => {
       o.geometry?.dispose();
@@ -216,16 +208,20 @@ export function criarCorrida(ctx) {
     ctx.aoMudar();
   }
 
-  function iniciar({ pista, corredores, espera }) {
+  function iniciar({ pista, corredores, espera, clima = 0 }) {
     encerrar();
     const vaga = corredores.findIndex((c) => c === ctx.eu.id);
     if (vaga < 0) return;
-    const grupo = montarPista(pista);
+    const nivel = ajustes(ctx.grafico(), ctx.controles.toque), relogio = { value: 0 };
+    const grupo = montarPista(pista, { chuva: !!clima, nivel, relogio });
     atual = { pista, grupo, kart: novoKart(pista, vaga), corredores: new Map(), largaEm: performance.now() + espera, tempo: 0, enviado: 0, volta: 0, fundo: ctx.cena.background, fim: null, olhar: null, aperto: null, largou: false, batendo: new Set() };
     ctx.cena.add(grupo);
     ctx.cena.background = new THREE.Color(tracado(pista).cores.ceu);
     ctx.camera.far = 900;
     ctx.camera.updateProjectionMatrix();
+    atual.clima = clima;
+    atual.kart.molhado = !!clima;
+    atual.visual = criarVisual({ render: ctx.render, cena: ctx.cena, camera: ctx.camera, grupo, pista: tracado(pista), numero: pista, chuva: !!clima, nivel, relogio });
     corredores.forEach((id, i) => atual.corredores.set(id, criarCorredor(id, pista, i)));
     atual.itens = criarItens({ corrida: atual, eu: ctx.eu.id, enviar: ctx.enviar, som: ctx.som, avisar: ctx.avisar, nomeDe: ctx.nomeDe });
     $("kart-hud").hidden = false;
@@ -324,6 +320,12 @@ export function criarCorrida(ctx) {
       if (c.id === ctx.eu.id) for (const f of m.userData.frente) f.rotation.y = -e.giro * 0.4;
     }
 
+    atual.visual.quadro(dt, {
+      tempo: atual.tempo,
+      foco: atual.corredores.get(ctx.eu.id).modelo.position,
+      carros: [...atual.corredores.values()].map((c) => ({ modelo: c.modelo, freando: c.id === ctx.eu.id ? e.acel < 0 && k.vel > 2 : undefined })),
+    });
+
     // Batidas e vácuo: cada um calcula só o próprio kart.
     const outros = [...atual.corredores.values()].filter((c) => c.id !== ctx.eu.id);
     for (const c of outros) {
@@ -344,7 +346,7 @@ export function criarCorrida(ctx) {
     // Câmera atrás do kart; o campo de visão abre no turbo.
     const cam = ctx.camera;
     const [fx, fz] = [Math.sin(k.rumo), Math.cos(k.rumo)];
-    const lugar = new THREE.Vector3(k.x - fx * 6.2, 3.1, k.z - fz * 6.2);
+    const lugar = new THREE.Vector3(k.x - fx * 5.1, 2.5, k.z - fz * 5.1);
     const alvo = new THREE.Vector3(k.x + fx * 4, 0.9, k.z + fz * 4);
     if (!atual.olhar) {
       cam.position.copy(lugar);
@@ -365,6 +367,7 @@ export function criarCorrida(ctx) {
     iniciar,
     encerrar,
     quadro,
+    desenhar: () => atual.visual.desenhar(),
     get ativa() { return !!atual; },
     get atual() { return atual; },
     usarItem: () => performance.now() >= (atual?.largaEm ?? Infinity) && atual.itens.usar(),

@@ -44,6 +44,7 @@ const LIMITES = {
   area: [1, 6],
   sinuca: [2, 6],
   mira: [13, 30],
+  clima: [1, 4],
   kart: [14, 30],
   volta: [1, 4],
   item: [2, 4],
@@ -76,7 +77,7 @@ export class Sala extends DurableObject {
     ctx.blockConcurrencyWhile(async () => {
       const salvo = await ctx.storage.get("tema");
       if (temaValido(salvo)) this.tema = salvo;
-      for (const chave of ["sinuca", "cartas", "domino", "toto", "partida", "mapa", "pista", "corrida", "quadra", "placares"]) this[chave] = (await ctx.storage.get(chave)) ?? this[chave];
+      for (const chave of ["sinuca", "cartas", "domino", "toto", "partida", "mapa", "pista", "clima", "corrida", "quadra", "placares"]) this[chave] = (await ctx.storage.get(chave)) ?? this[chave];
       this.toto.ativa = false; // o relógio da bola não sobrevive a uma reinicialização
     });
     // Respondido pela plataforma sem acordar o objeto.
@@ -228,6 +229,7 @@ export class Sala extends DurableObject {
       case "toto": return this.acaoToto(ws, dados, m);
       case "carro": return this.mudarCarro(ws, dados, m);
       case "pista": return this.trocarPista(ws, dados, m);
+      case "clima": return this.trocarClima(ws, dados, m);
       case "corrida": return this.pedirCorrida(ws, dados, m);
       case "kart": return this.kartAndou(ws, dados, m);
       case "item": return this.usarItem(ws, dados, m);

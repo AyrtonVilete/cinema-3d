@@ -49,7 +49,7 @@ export const Jogos = {
   },
 
   jogosPara(id) {
-    return { sinuca: this.sinuca, cartas: Cartas.visao(this.cartas, id), domino: Domino.visao(this.domino, id), toto: this.toto, partida: this.partida, mapa: this.mapa, pista: this.pista, quadra: this.quadraPara(), placares: this.placares };
+    return { sinuca: this.sinuca, cartas: Cartas.visao(this.cartas, id), domino: Domino.visao(this.domino, id), toto: this.toto, partida: this.partida, mapa: this.mapa, pista: this.pista, clima: this.clima, quadra: this.quadraPara(), placares: this.placares };
   },
 
   noBar(dados) {
@@ -129,6 +129,13 @@ export const Jogos = {
     this.transmitir({ t: "pista", n: m.n, por: dados.id });
   },
 
+  trocarClima(ws, dados, m) {
+    if (dados.area !== "kart" || this.corrida || (m.n !== 0 && m.n !== 1)) return;
+    this.clima = m.n;
+    this.ctx.storage.put("clima", m.n);
+    this.transmitir({ t: "clima", n: m.n, por: dados.id });
+  },
+
   salvarCorrida(corrida) {
     this.corrida = corrida;
     this.ctx.storage.put("corrida", corrida);
@@ -154,7 +161,7 @@ export const Jogos = {
       outro.serializeAttachment(d);
     }
     this.salvarCorrida({ pista: this.pista, inicio: Date.now() + espera, chegada: [], primeiro: 0 });
-    this.transmitir({ t: "corrida", pista: this.pista, corredores: gente.map(([, d]) => d.id), espera });
+    this.transmitir({ t: "corrida", pista: this.pista, clima: this.clima, corredores: gente.map(([, d]) => d.id), espera });
   },
 
   kartAndou(ws, dados, m) {
@@ -425,4 +432,4 @@ export const Jogos = {
   },
 };
 
-export const jogosNovos = () => ({ sinuca: Sinuca.novaPartida(), cartas: Cartas.novaMesa(), domino: Domino.novaMesa(), toto: Toto.novaMesa(), partida: false, mapa: 0, pista: 0, corrida: null, quadra: quadraNova(), placares: {} });
+export const jogosNovos = () => ({ sinuca: Sinuca.novaPartida(), cartas: Cartas.novaMesa(), domino: Domino.novaMesa(), toto: Toto.novaMesa(), partida: false, mapa: 0, pista: 0, clima: 0, corrida: null, quadra: quadraNova(), placares: {} });

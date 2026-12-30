@@ -320,3 +320,8 @@ dialog .acoes .principal { width: auto; margin: 0; }
 #castigo { position: fixed; left: 50%; top: max(64px, env(safe-area-inset-top)); transform: translateX(-50%); margin: 0; padding: 10px 16px; border-radius: 10px; background: #7a1620; color: #fff; font-weight: 700; text-align: center; white-space: nowrap; }
 #castigo[hidden] { display: none; }
 #lista button.castigar { flex: 0 0 auto; padding: 2px 8px; }
+
+/* Troca de teclas. */
+#lista-teclas { display: grid; gap: 4px; margin: 8px 0; max-height: 40vh; overflow-y: auto; }
+#lista-teclas button { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; padding: 6px 10px; }
+#lista-teclas button.esperando { outline: 2px solid #ffd23f; }

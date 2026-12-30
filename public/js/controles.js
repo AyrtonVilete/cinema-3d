@@ -1,5 +1,7 @@
 // Entrada do jogador: teclado, mouse (com ou sem captura do ponteiro) e toque.
 
+import { traduzir } from "./teclas.js";
+
 const LIMITE_PITCH = 1.35;
 
 export class Controles {
@@ -17,12 +19,16 @@ export class Controles {
       if (!this.ativo || digitando(e.target)) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (["Space", "ArrowUp", "ArrowDown", "Tab"].includes(e.code)) e.preventDefault();
-      this.teclas.add(e.code);
-      if (!e.repeat) aoTecla(e.code, e);
+      const codigo = traduzir(e.code);
+      if (!codigo) return;
+      this.teclas.add(codigo);
+      if (!e.repeat) aoTecla(codigo, e);
     });
     addEventListener("keyup", (e) => {
-      this.teclas.delete(e.code);
-      aoSoltarTecla(e.code);
+      const codigo = traduzir(e.code);
+      if (!codigo) return;
+      this.teclas.delete(codigo);
+      aoSoltarTecla(codigo);
     });
     addEventListener("blur", () => {
       for (const c of this.teclas) aoSoltarTecla(c);
