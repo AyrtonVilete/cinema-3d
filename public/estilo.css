@@ -25,9 +25,10 @@ button { cursor: pointer; border: 0; background: none; }
 
 /* O mesmo elemento de vídeo alimenta a tela 3D e o modo tela cheia. */
 /* Quase transparente em vez de zero: alguns celulares param de decodificar vídeo invisível. */
-#modo-video { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .01; }
-#modo-video video { width: 100%; height: 100%; object-fit: contain; }
-.assistindo #modo-video { opacity: 1; z-index: auto; background: #000; }
+#modo-video, #modo-jogo { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .01; }
+#modo-video video, #modo-jogo video { width: 100%; height: 100%; object-fit: contain; }
+.assistindo:not(.fora) #modo-video, .assistindo.fora #modo-jogo { opacity: 1; z-index: auto; background: #000; }
+#modo-jogo iframe { position: absolute; left: 50%; top: 50%; border: 0; background: #000; pointer-events: none; }
 .assistindo #cena, .assistindo #mira, .assistindo #joystick, .assistindo #acao { visibility: hidden; }
 .assistindo.parado #barra, .assistindo.parado #topo, .assistindo.parado #pessoas { opacity: 0; }
 .assistindo.parado { cursor: none; }
@@ -313,6 +314,37 @@ dialog .acoes .principal { width: auto; margin: 0; }
 @media (max-width: 600px) { #domino-hud, #toto-hud { top: calc(58px + env(safe-area-inset-top)); } }
 #b-toto { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); width: 92px; height: 92px; border-radius: 50%; font-size: 17px; font-weight: 700; pointer-events: auto; touch-action: none; }
 #b-toto[hidden] { display: none; }
+
+/* Emuladores. */
+#d-salas { width: min(720px, calc(100vw - 24px)); }
+#salas { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 14px 0; }
+#salas button { display: grid; gap: 3px; padding: 14px 16px; border: 2px solid var(--sala); border-radius: 10px; background: color-mix(in srgb, var(--sala) 16%, transparent); text-align: left; }
+#salas button:hover:not(:disabled) { background: color-mix(in srgb, var(--sala) 32%, transparent); }
+#salas button:disabled { opacity: .7; cursor: default; }
+#salas b { font-size: 19px; color: var(--sala); }
+#salas small, #salas span { font-size: 14px; color: #cbd8d8; overflow-wrap: anywhere; }
+#salas strong { margin-top: 6px; font-size: 16px; }
+#salas-saguao { width: 100%; }
+#console-hud { position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(720px, calc(100vw - 20px)); padding: 8px 12px; border-radius: 10px; background: var(--vidro); text-align: center; pointer-events: auto; }
+#console-hud p { margin: 0 0 4px; font-weight: 700; font-size: 14.5px; }
+#console-hud .dica { font-weight: 400; font-size: 13.5px; color: #dbe2ea; }
+#console-hud .acoes { margin-top: 6px; justify-content: center; }
+#console-hud .acoes button { flex: 0 1 auto; padding: 7px 11px; font-size: 14px; }
+.assistindo.parado #console-hud { opacity: 0; }
+.assistindo #console-hud .dica { display: none; }
+.limpo #console-hud { display: none; }
+.jogando-console #barra, .jogando-console #acao, .jogando-console #mira, .jogando-console #reacoes, .jogando-console #emotes,
+.jogando-console #joystick, .jogando-console #b-pulo { display: none !important; }
+.jogando-console #chat { bottom: 132px; }
+#console-controles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 14px; }
+#console-controles button { display: grid; padding: 9px 12px; border: 2px solid; border-radius: 8px; text-align: left; }
+#console-controles button:disabled { opacity: .65; cursor: default; }
+#console-controles span { font-size: 14px; color: #cbd8d8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#d-console h3 { margin: 16px 0 0; font-size: 17px; }
+#d-console details { margin-top: 10px; }
+.botoes-jogo { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 14px; }
+.botoes-jogo th, .botoes-jogo td { padding: 4px 8px 4px 0; border-top: 1px solid rgba(255, 255, 255, .12); text-align: left; vertical-align: top; }
+.botoes-jogo th { color: var(--latao); }
 
 /* Lanchonete e castigo. */
 #comidas { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }

@@ -1,0 +1,18 @@
+EmulatorJS 4.2.3 (https://github.com/EmulatorJS/EmulatorJS), licença GPL-3.0 (arquivo LICENSE).
+
+Cópia sem alterações dos pacotes do npm @emulatorjs/emulatorjs e @emulatorjs/core-*, só com os
+arquivos que as salas de Emuladores usam. Instalados pelo npm, eles trariam cerca de 300 MB de
+núcleos de outros consoles.
+
+Núcleos, console e código:
+- fceumm (NES):                    https://github.com/EmulatorJS/libretro-fceumm
+- snes9x (Super Nintendo):         https://github.com/EmulatorJS/snes9x
+- genesis_plus_gx (Mega Drive):    https://github.com/EmulatorJS/Genesis-Plus-GX
+- mupen64plus_next (Nintendo 64):  https://github.com/EmulatorJS/mupen64plus-libretro-nx
+- parallel_n64 (Nintendo 64):      https://github.com/EmulatorJS/parallel-n64
+
+A licença de cada núcleo está dentro do próprio arquivo .data (license.txt).
+ATENÇÃO: Snes9x e Genesis Plus GX só permitem uso NÃO COMERCIAL. Para cobrar pelo site ou pôr
+anúncios, retire esses dois núcleos (e as salas deles) ou peça autorização aos autores.
+
+cores/reports/*.json são nossos: dizem ao EmulatorJS a versão do núcleo e que ele usa WebGL 2.

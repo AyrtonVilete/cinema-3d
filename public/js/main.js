@@ -22,6 +22,7 @@ import { criarCorrida } from "./corrida.js";
 import { criarArremesso } from "./arremesso3d.js";
 import { criarQuadra } from "./quadra.js";
 import { MODALIDADES } from "./bolas.js";
+import { criarEmulador } from "./emulador.js";
 import { CORES_DOS_DRINKS } from "./cenarios/bartender.js";
 import { CARRO_PADRAO, CORES_KART, ENFEITES, MODELOS, PISTAS, limparCarro } from "./kart.js";
 import { AREAS, LUGARES, MAPAS, TIMES, areaValida } from "./lugares.js";
@@ -106,6 +107,7 @@ async function carregarTema(id) {
   mundo.cenario = novo;
   novo.definirMonitor(estadoDoMonitor());
   if (fluxoAtual) novo.exibirVideo(video);
+  emulador.aoMontar();
   for (const p of pessoas.values()) if (aqui(p.avatar.dados)) reposicionar(p.avatar);
 }
 
@@ -288,19 +290,24 @@ const receber = {
     eu.fora = false;
     gelo = buscarGelo(m.token);
     malha.definirGelo(gelo);
+    gelo.then((lista) => (listaDeGelo = lista));
     for (const p of m.pessoas) {
       adicionarPessoa(p, true);
       if (p.castigo > 0) som.calar(p.id, p.castigo);
     }
     definirPalco(m.apresentador);
     jogos.estado(m.jogos);
+    emulador.estado(m.jogos.consoles);
     definirMapa(m.jogos.mapa);
     definirPista(m.jogos.pista);
     definirClima(m.jogos.clima);
     arremesso.estado(m.jogos.placares);
     quadra.receber({ q: m.jogos.quadra, evento: "entrada" });
     corrida.encerrar();
-    if (!voltando) abrirSala();
+    if (!voltando) {
+      abrirSala();
+      if (areaDoConvite === "emuladores") emulador.abrirSalas(); // a área é um menu, não um lugar
+    }
     else {
       avisar("Conexão restabelecida.");
       if (eu.assento >= 0) rede.enviar({ t: "sentar", n: eu.assento });
@@ -312,6 +319,7 @@ const receber = {
   entrou({ pessoa }) {
     adicionarPessoa(pessoa, false);
     avaliarSfu();
+    emulador.aoMudarGente();
     mensagem(`${pessoa.nome} entrou na sala.`);
     som.efeito("entrou");
   },
@@ -321,6 +329,7 @@ const receber = {
     mensagem(`${p.avatar.dados.nome} saiu da sala.`);
     corrida.remover(id);
     removerPessoa(id);
+    emulador.aoMudarGente();
     som.efeito("saiu");
   },
   mover({ id, p, r, ag, arma }) {
@@ -336,7 +345,9 @@ const receber = {
     else a.definirEmote(-1);
     if (p) a.dados.p = p;
   },
-  sinal: ({ de, dados }) => malha.receberSinal(de, dados),
+  sinal: ({ de, dados, canal }) => (canal === "jogo" ? emulador : malha).receberSinal(de, dados),
+  console: (m) => emulador.mensagem(m),
+  consoleocupado: (m) => emulador.ocupado(m),
   apresentador: definirPalco,
   sfu: ({ id }) => id === palco.id && assinarSfu(),
   semimagem: ({ id }) => malha.usarCodecPadrao(id),
@@ -349,6 +360,7 @@ const receber = {
       a.definirEmote(-1);
       if (aqui(a.dados)) reposicionar(a);
       pintarPessoa(id);
+      emulador.aoMudarGente();
       return jogos.repintar();
     }
     cortina(AREAS[area]?.nome ?? TEMAS[temaSala].nome);
@@ -612,7 +624,7 @@ function atualizarTela() {
   pediuOutroCodec = false;
   mundo.cenario?.exibirVideo(fluxo ? video : null);
   if (fluxo) tocarFilme();
-  if (!fluxo && assistindo() && !palco.aoVivo) assistir(false);
+  if (!fluxo && assistindo() && !palco.aoVivo && noCinema()) assistir(false);
 }
 
 // ---------- reprodução do filme ----------
@@ -652,6 +664,7 @@ async function tocarFilme() {
 function liberarMidia() {
   $("ativar-som").hidden = true;
   som.ativar();
+  emulador.tocar();
   if (fluxoAtual) tocarFilme();
 }
 $("ativar-som").onclick = liberarMidia;
@@ -718,6 +731,7 @@ setInterval(vigiarFilme, 1000);
 let sfuDisponivel = false;
 let token = null;
 let gelo = Promise.resolve([]);
+let listaDeGelo = []; // a mesma lista, já resolvida
 let assinante = null;
 let viaSfu = false;
 let publicando = null;
@@ -1134,7 +1148,8 @@ function soltarCastigo() {
 function acaoDisponivel() {
   if (castigado()) return null;
   if (eu.assento >= 0) {
-    const { tipo, jogo: daCadeira = "cartas" } = mundo.tema.assentos[eu.assento] ?? {};
+    const { tipo, controle, jogo: daCadeira = "cartas" } = mundo.tema.assentos[eu.assento] ?? {};
+    if (controle && emulador.podeJogar() && !emulador.console.controles[eu.assento]) return { texto: `Pegar o controle ${eu.assento + 1}`, fazer: () => emulador.pegar(eu.assento) };
     const jogo = tipo === "cadeira" ? mundo.tema.mesas?.find((m) => m.jogo === daCadeira) : null;
     if (jogo) return { texto: jogo.texto, fazer: () => abrirJogo(jogo.jogo) };
     return { texto: "Levantar", fazer: () => rede.enviar({ t: "levantar" }) };
@@ -1144,7 +1159,7 @@ function acaoDisponivel() {
   if (eu.time !== null) return null; // em partida, nada de sentar ou sair pela porta
   const saida = portas.find((p) => dist(p) < p.alcance);
   if (saida) return { texto: saida.texto, fazer: () => irPara(saida.destino) };
-  const mesa = mesas.find((m) => dist(m) < m.alcance);
+  const mesa = mesas.find((m) => dist(m) < m.alcance && emulador.livre(m));
   if (computador && dist(computador) < computador.alcance) {
     return { texto: palco.id === eu.id && telaLocal ? "Parar transmissão" : "Usar o computador", fazer: () => abrirJanela("d-computador") };
   }
@@ -1163,7 +1178,7 @@ function acaoDisponivel() {
     if (d < menor) [melhor, menor] = [i, d];
   });
   // Perto de uma mesa de jogo, jogar vale mais do que sentar.
-  if (mesa) return { texto: mesa.texto, fazer: () => abrirJogo(mesa.jogo) };
+  if (mesa) return { texto: mesa.texto, fazer: () => abrirJogo(mesa.jogo, mesa.n) };
   if (melhor < 0 && PERTO_DO_BALCAO()) return { texto: "Pedir um drink", fazer: pedirDrink };
   return melhor < 0 ? null : { texto: "Sentar", fazer: () => rede.enviar({ t: "sentar", n: melhor }) };
 }
@@ -1185,10 +1200,12 @@ function jogar() {
 
 function assistir(ligar) {
   if (ligar && castigado()) return avisar("De castigo não tem tela cheia.");
-  if (ligar && !noCinema()) return avisar("O filme está na sala de cinema.");
-  if (ligar && !fluxoAtual) return avisar("Ainda não há nada passando na tela.");
+  const noConsole = !!emulador.sala;
+  if (ligar && noConsole && !emulador.temImagem) return avisar("Ainda não há nenhum jogo ligado.");
+  if (ligar && !noCinema() && !noConsole) return avisar("O filme está na sala de cinema.");
+  if (ligar && noCinema() && !fluxoAtual) return avisar("Ainda não há nada passando na tela.");
   corpo.toggle("assistindo", ligar);
-  if (ligar && video.paused) liberarMidia();
+  if (ligar && !noConsole && video.paused) liberarMidia();
   $("b-cheia").lastElementChild.textContent = ligar ? "Voltar à sala" : "Tela cheia";
   if (ligar) {
     controles.soltar();
@@ -1224,6 +1241,7 @@ const jogos = criarJogos({
 
 function irPara(area) {
   if (area === eu.area || eu.time !== null || eu.fora) return;
+  if (area === "emuladores") return emulador.abrirSalas();
   if (assistindo()) assistir(false);
   rede.enviar({ t: "area", a: area });
 }
@@ -1281,7 +1299,18 @@ for (const [campo, rotulos] of [["cor", CORES_KART], ["cor2", CORES_KART], ["rod
   });
 }
 
-const mesaAberta = () => jogos.sinuca3d.aberta || jogos.domino3d.aberta || jogos.toto3d.aberta || arremesso.aberta;
+const emulador = criarEmulador({
+  eu, pessoas, mundo, controles, som, avisar,
+  irPara,
+  enviar: (m) => rede.enviar(m),
+  nomeDe: (id) => pessoas.get(id)?.avatar.dados.nome,
+  meuNome: () => prefs.nome,
+  geloAgora: () => listaDeGelo,
+  volume: () => prefs.volFilme,
+  telaCheia: () => assistir(!assistindo()),
+  sairDaTelaCheia: () => assistindo() && assistir(false),
+});
+const mesaAberta = () => emulador.jogando || jogos.sinuca3d.aberta || jogos.domino3d.aberta || jogos.toto3d.aberta || arremesso.aberta;
 const arremesso = criarArremesso({
   eu, mundo, cena, som,
   enviar: (m) => rede.enviar(m),
@@ -1307,8 +1336,13 @@ function vestirQuadra() {
   }
 }
 
-function abrirJogo(jogo) {
+function abrirJogo(jogo, n) {
   controles.soltar();
+  if (jogo === "console") return emulador.abrir();
+  if (jogo === "controle") {
+    pararEmote();
+    return emulador.pegar(n);
+  }
   if (["dardos", "basquete", "boliche"].includes(jogo)) {
     pararEmote();
     controles.travado = true;
@@ -1340,6 +1374,7 @@ function definirArea(area) {
   controles.travado = false;
   eu.area = areaValida(area) ? area : "cinema";
   rede.perfil = { ...rede.perfil, area: eu.area }; // ao reconectar, volta para o mesmo lugar
+  emulador.aoMudarArea();
   corrida.encerrar();
   fecharJanelas();
   corpo.toggle("fora", !noCinema());
@@ -1373,7 +1408,7 @@ function pintarBarra() {
   $("b-garagem").hidden = !kart;
   $("b-clima").hidden = !kart;
   $("b-ambientes").hidden = !noCinema();
-  $("b-cheia").hidden = !noCinema();
+  $("b-cheia").hidden = !noCinema() && !emulador.sala;
   $("b-saguao").hidden = eu.area === "saguao" || eu.time !== null;
   $("armas-hud").hidden = eu.area !== "arena" || eu.fora;
   corpo.toggle("na-arena", eu.area === "arena");
@@ -1636,6 +1671,11 @@ function aoTecla(codigo, evento) {
     if (codigo === "KeyE") return corrida.usarItem();
     if (!["KeyM", "KeyV", "KeyH", "KeyT"].includes(codigo) && !/^Digit/.test(codigo)) return;
   }
+  // Com um controle na mão, sobra do cinema só o que não atrapalha o jogo.
+  if (emulador.jogando) {
+    if (codigo === "Escape") return assistindo() ? assistir(false) : emulador.largar();
+    if (!["KeyM", "KeyV", "KeyF", "KeyT", "KeyH", "KeyO"].includes(codigo)) return;
+  }
   if (arremesso.aberta) {
     if (codigo === "Escape") {
       arremesso.fechar();
@@ -1891,7 +1931,10 @@ function ligarAjuste(id, chave, aplicar) {
   });
 }
 som.volumeVoz = prefs.volVoz;
-ligarAjuste("v-filme", "volFilme", (v) => (video.volume = noCinema() ? v : 0));
+ligarAjuste("v-filme", "volFilme", (v) => {
+  video.volume = noCinema() ? v : 0;
+  emulador.volume();
+});
 ligarAjuste("v-voz", "volVoz", (v) => som.definirVolumeVoz(v));
 ligarAjuste("ptt", "ptt", aplicarMicrofone);
 ligarAjuste("sens", "sens", (v) => (controles.sensibilidade = v));
@@ -1924,6 +1967,7 @@ async function copiarConvite(codigo) {
 
 $("nome").value = prefs.nome;
 $("com-mic").checked = prefs.comMic;
+const areaDoConvite = new URLSearchParams(location.search).get("area") ?? "saguao";
 $("sala").value = normalizarSala(new URLSearchParams(location.search).get("sala")).slice(0, 40);
 
 let escolheuTema = false;
@@ -2014,7 +2058,7 @@ $("ingresso").addEventListener("submit", async (e) => {
   if (prefs.comMic) await ligarMicrofone();
   rede = new Rede({
     sala: codigo,
-    perfil: { carro: prefs.carro, area: new URLSearchParams(location.search).get("area") ?? "saguao", nome, cor: prefs.cor, acess: prefs.acess, estilo: prefs.estilo, modelo: prefs.modelo, tema: prefs.tema, escolheu: escolheuTema },
+    perfil: { carro: prefs.carro, area: areaDoConvite, nome, cor: prefs.cor, acess: prefs.acess, estilo: prefs.estilo, modelo: prefs.modelo, tema: prefs.tema, escolheu: escolheuTema },
     aoReceber: (m) => Object.hasOwn(receber, m.t) && receber[m.t](m),
     aoCair: (n) => {
       esperaPalco?.({ ok: false, texto: "A conexão caiu. Tente de novo." });
@@ -2126,6 +2170,9 @@ function andar(dt, tempo) {
   if (jogos.sinuca3d.aberta) jogos.sinuca3d.filmar(camera, dt);
   if (jogos.domino3d.aberta) jogos.domino3d.filmar(camera, dt);
   if (jogos.toto3d.aberta) jogos.toto3d.filmar(camera, dt);
+  if (emulador.jogando) emulador.filmar(camera, dt);
+  else emulador.soltarCamera();
+  emulador.atualizar();
   if (arremesso.aberta) arremesso.filmar(camera);
   arremesso.atualizar(dt);
   quadra.atualizar(dt);
@@ -2166,9 +2213,10 @@ function vigiarRitmo(dt) {
 }
 
 let anterior = performance.now();
+let dtSala = 0, quadrosPulados = 0;
 function quadro(agora) {
   requestAnimationFrame(quadro);
-  const dt = Math.min(0.1, Math.max(0, agora - anterior) / 1000);
+  let dt = Math.min(0.1, Math.max(0, agora - anterior) / 1000);
   anterior = agora;
   const tempo = agora / 1000;
 
@@ -2218,16 +2266,22 @@ function quadro(agora) {
     p.item.classList.toggle("falando", p.avatar.falando);
   }
   if (assistindo()) return; // só o vídeo na tela: a placa fica livre para ele
+  // Quem roda um console desenha a sala menos vezes: o jogo de todos depende deste computador.
+  dtSala += dt;
+  if (emulador.local?.pronto && ++quadrosPulados < 3) return;
+  dt = Math.min(0.1, dtSala);
+  dtSala = quadrosPulados = 0;
   mundo.cenario?.atualizar(dt, tempo);
   jogos.atualizar(dt);
   if (mundo.cenario?.contar) {
     const porArea = {};
     for (const { avatar } of pessoas.values()) porArea[avatar.dados.area] = (porArea[avatar.dados.area] ?? 0) + 1;
+    porArea.emuladores = Object.keys(porArea).filter((a) => a.startsWith("emu-")).reduce((soma, a) => soma + porArea[a], 0);
     mundo.cenario.contar(porArea);
   }
   realce.desenhar(dt, {
     cenario: mundo.cenario, id: mundo.id, grafico: prefs.grafico, toque: controles.toque,
-    luz: mundo.cenario?.luz ?? 1, filme: !!mundo.cenario?.video, foco: camera.position,
+    luz: mundo.cenario?.luz ?? 1, filme: !!(mundo.cenario?.video || mundo.cenario?.jogo), foco: camera.position,
   });
 }
 requestAnimationFrame(quadro);
@@ -2236,7 +2290,7 @@ requestAnimationFrame(quadro);
 if (["localhost", "127.0.0.1"].includes(location.hostname)) {
   window.cine = {
     get meuBoneco() { return meuBoneco; },
-    jogos, corrida, arremesso, quadra, paintball,
+    jogos, corrida, arremesso, quadra, paintball, emulador,
     eu, pessoas, malha, som, controles, mundo, cena, camera, render, TEMAS,
     get cenario() { return mundo.cenario; },
     get viaSfu() { return viaSfu; },

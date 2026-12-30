@@ -41,6 +41,7 @@ export default class Saguao extends Lugar {
     porta("kart", 0, z1 - 0.1, Math.PI, "KART", "#4dc3ff", "#1c2c4a");
 
     porta("diversao", x0 + 0.1, 5, Math.PI / 2, "BOLICHE", "#b58cff", "#2a2350");
+    porta("emuladores", x0 + 0.1, -5.6, Math.PI / 2, "EMULADORES", "#7ff0ff", "#1d2b52");
     porta("quadra", x1 - 0.1, 5, -Math.PI / 2, "QUADRA", "#ff9a5c", "#4a2a1a");
 
     // Letreiro principal, cartazes, bilheteria, cordões e sofás.

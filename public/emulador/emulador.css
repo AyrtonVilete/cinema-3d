@@ -1,0 +1,4 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+#jogo { width: 100%; height: 100%; }
+/* Os menus do EmulatorJS não aparecem: quem manda é a janela do Pipoca 64. */
+.ejs_menu_bar, .ejs_context_menu, .ejs_virtualGamepad_parent, .ejs_virtualGamepad_open, .ejs_message { display: none !important; }

@@ -12,7 +12,7 @@ const RAIO = 0.28;
  * VideoTexture que não depende só de requestVideoFrameCallback: alguns navegadores de
  * celular deixam de avisar os quadros de um vídeo que não está visível na página.
  */
-class TexturaDoFilme extends THREE.VideoTexture {
+export class TexturaDoFilme extends THREE.VideoTexture {
   update() {
     const v = this.image, agora = performance.now();
     if (this.version !== this.versaoVista) {

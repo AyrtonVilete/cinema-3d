@@ -1,11 +1,16 @@
 // Áreas fora da sala de cinema: saguão, bar e arena. Mesmo formato dos temas, usado
 // pelo servidor (validação) e pelo cliente (cena). Medidas em metros.
+import { LISTA } from "./consoles.js";
 import { TEMAS } from "./temas.js";
 
-export const AREAS_IDS = ["saguao", "cinema", "bar", "arena", "kart", "quadra", "diversao"];
+export const AREAS_IDS = ["saguao", "cinema", "bar", "arena", "kart", "quadra", "diversao", ...LISTA.map((c) => c.area)];
 export const ALVO = { x: 9.93, y: 1.7, z: -3.6 };
 export const BOLICHE = { x: -4.5, z: 3 };
 export const CESTA = { x: 4.5, z: 0.5, distancia: 5, altura: 2.7, abertura: 1.1 };
+/** Salas de console: ele fica sob o telão e cada controle, em uma mesinha com o seu pufe. */
+export const CONSOLE = { x: 0, z: -4.4, altura: 0.5 };
+export const TELAO = { x: 0, y: 2.75, z: -7.86, largura: 5.2, altura: 3.9 };
+export const mesinhasDe = (n) => Array.from({ length: n }, (_, i) => ({ x: (i - (n - 1) / 2) * 2.2, z: -1.5, altura: 0.45 }));
 export const PALCO_KART = { x: 0, z: -1.5 };
 export const areaValida = (a) => AREAS_IDS.includes(a);
 
@@ -98,6 +103,25 @@ export const mapaValido = (m) => Number.isInteger(m) && !!MAPAS[m];
 export const saidaDoTime = (time, n) => [(time ? 1 : -1) * 28.2, -10 + (n % 5) * 4];
 export const bancoDoTime = (time, n) => [(time ? 1 : -1) * (3 + (n % 5) * 1.5), 20.4];
 
+/** Uma sala por console, todas com a mesma planta. */
+const salaDeConsole = (c) => ({
+  nome: c.nome,
+  limites: { x0: -8.5, x1: 8.5, z0: -8, z1: 7.5 },
+  altura: 6.6,
+  piso: plano,
+  // Os primeiros assentos são os dos controles, na mesma ordem.
+  assentos: [
+    ...mesinhasDe(c.controles).map(({ x, z }) => ({ ...sentar(x, z + 1.15, 0, "pufe", [x, z + 2.1]), olho: 1.15, controle: true })),
+    ...[-2.1, -0.7, 0.7, 2.1].map((x) => sentar(x, 3.6, 0, "sofa", [x, 2.7])),
+  ],
+  inicio: { x: 0, z: 5.6, espalhar: 1.2 },
+  portas: [porta(0, 6.9, "emuladores", "Trocar de sala ou sair", 1.4)],
+  mesas: [
+    { jogo: "console", x: CONSOLE.x, z: CONSOLE.z, alcance: 1.9, texto: `Usar o ${c.nome}` },
+    ...mesinhasDe(c.controles).map(({ x, z }, n) => ({ jogo: "controle", n, x, z: z + 0.7, alcance: 1.1, texto: `Pegar o controle ${n + 1}` })),
+  ],
+});
+
 export const AREAS = {
   saguao: {
     nome: "Saguão",
@@ -113,6 +137,7 @@ export const AREAS = {
       porta(0, 9.2, "kart", "Ir para o kart", 2),
       porta(-10.2, 5, "diversao", "Ir para o boliche e o basquete", 2.2),
       porta(10.2, 5, "quadra", "Ir para a quadra", 2.2),
+      porta(-10.2, -5.6, "emuladores", "Escolher uma sala de emuladores", 2.2),
     ],
   },
   bar: {
@@ -154,6 +179,7 @@ export const AREAS = {
       { jogo: "basquete", x: CESTA.x, z: CESTA.z + 0.8, alcance: 2.2, texto: "Jogar basquete" },
     ],
   },
+  ...Object.fromEntries(LISTA.map((c) => [c.area, salaDeConsole(c)])),
   quadra: {
     nome: "Quadra",
     limites: { x0: -15.4, x1: 15.4, z0: -10, z1: 12 },

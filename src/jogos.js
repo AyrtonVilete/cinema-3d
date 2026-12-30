@@ -2,6 +2,7 @@
 // decide o que vale.
 import { ARMAS, armaValida } from "../public/js/armas.js";
 import * as Cartas from "../public/js/cartas.js";
+import { novosConsoles } from "../public/js/consoles.js";
 import * as Domino from "../public/js/domino.js";
 import * as Kart from "../public/js/kart.js";
 import * as Sinuca from "../public/js/sinuca.js";
@@ -46,10 +47,11 @@ export const Jogos = {
     if (Cartas.sair(this.cartas, id)) this.publicarCartas();
     if (Domino.sair(this.domino, id)) this.publicarDomino();
     if (Toto.sair(this.toto, id)) this.publicarToto("lugares");
+    this.largarConsoles(id);
   },
 
   jogosPara(id) {
-    return { sinuca: this.sinuca, cartas: Cartas.visao(this.cartas, id), domino: Domino.visao(this.domino, id), toto: this.toto, partida: this.partida, mapa: this.mapa, pista: this.pista, clima: this.clima, quadra: this.quadraPara(), placares: this.placares };
+    return { sinuca: this.sinuca, cartas: Cartas.visao(this.cartas, id), domino: Domino.visao(this.domino, id), toto: this.toto, consoles: this.consoles, partida: this.partida, mapa: this.mapa, pista: this.pista, clima: this.clima, quadra: this.quadraPara(), placares: this.placares };
   },
 
   noBar(dados) {
@@ -432,4 +434,4 @@ export const Jogos = {
   },
 };
 
-export const jogosNovos = () => ({ sinuca: Sinuca.novaPartida(), cartas: Cartas.novaMesa(), domino: Domino.novaMesa(), toto: Toto.novaMesa(), partida: false, mapa: 0, pista: 0, clima: 0, corrida: null, quadra: quadraNova(), placares: {} });
+export const jogosNovos = () => ({ sinuca: Sinuca.novaPartida(), cartas: Cartas.novaMesa(), domino: Domino.novaMesa(), toto: Toto.novaMesa(), consoles: novosConsoles(), partida: false, mapa: 0, pista: 0, clima: 0, corrida: null, quadra: quadraNova(), placares: {} });
