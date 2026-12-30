@@ -84,6 +84,15 @@ export const teletransportar = (p, x, z, yaw = 0, pitch = 0) => p.evaluate(([x, 
   Object.assign(cine.controles, { yaw, pitch });
 }, [x, z, yaw, pitch]);
 
+/** Do saguão, pela porta ESPORTES, até o esporte escolhido no menu. */
+export async function escolherEsporte(p, area) {
+  await teletransportar(p, 9.6, -1);
+  await ate(p, () => { const a = document.getElementById("acao"); return !a.hidden && a.textContent.includes("esporte"); });
+  await p.keyboard.press("e");
+  await p.click(`#salas [data-sala=${area}]`);
+  return ate(p, (a) => cine.eu.area === a && cine.cenario?.tema === cine.mundo.tema && !document.getElementById("cortina").classList.contains("fechada"), area);
+}
+
 /** Conta quadros de vídeo realmente decodificados durante um intervalo. */
 export async function quadrosNovos(p, ms = 2000) {
   const ler = () => p.evaluate(() => {

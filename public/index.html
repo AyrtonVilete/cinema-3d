@@ -25,17 +25,15 @@
       <p class="sub">Escolha seu lugar, transmita sua tela e assista com os amigos.</p>
       <label for="nome">Seu nome</label>
       <input id="nome" maxlength="20" required placeholder="Como te chamam?">
-      <fieldset>
-        <legend>Cor da roupa</legend>
-        <div id="cores"></div>
-      </fieldset>
-      <fieldset>
-        <legend>Personagem</legend>
-        <div id="personagens"></div>
-      </fieldset>
-      <fieldset>
-        <legend>Acessório</legend>
-        <div id="acessorios"></div>
+      <fieldset id="editor">
+        <legend>Seu personagem</legend>
+        <div class="abas-linha">
+          <div id="abas" role="tablist" aria-label="Partes do personagem"></div>
+          <button type="button" id="sortear">Surpresa</button>
+        </div>
+        <div id="partes"></div>
+        <p id="modelo-nota" class="nota-entrada" hidden>Este personagem vem pronto: as outras abas não mudam nada nele.</p>
+        <p class="nota-entrada">Dentro da sala não dá para trocar: saia e entre de novo para mudar o visual.</p>
       </fieldset>
       <fieldset>
         <legend>Ambiente</legend>
@@ -45,6 +43,7 @@
       <label class="marcar"><input type="checkbox" id="com-mic" checked> Entrar com microfone</label>
     </div>
     <div class="canhoto">
+      <canvas id="provador" role="img" aria-label="Seu personagem" title="Arraste para girar"></canvas>
       <label for="sala">Código da sala</label>
       <input id="sala" maxlength="40" placeholder="vazio = sala nova" spellcheck="false" autocapitalize="none">
       <button type="button" id="copiar-entrada" class="secundario">Copiar convite</button>
@@ -98,6 +97,7 @@
   </section>
   <section id="console-hud" hidden aria-label="Console">
     <p id="console-vez" role="status"></p>
+    <p id="console-atraso" hidden></p>
     <p id="console-dica" class="dica"></p>
     <div class="acoes">
       <button id="console-cheia" type="button" class="secundario">Tela cheia (F)</button>
@@ -138,6 +138,8 @@
     <button id="b-chutar" hidden><kbd>X</kbd><span>Chutar</span></button>
     <button id="b-emote"><kbd>G</kbd><span>Emotes</span></button>
     <button id="b-pipoca" hidden><kbd>P</kbd><span>Jogar pipoca</span></button>
+    <button id="b-comer" hidden><kbd>X</kbd><span>Comer pipoca</span></button>
+    <button id="b-lixo" hidden><kbd>Apagar</kbd><span>Jogar fora</span></button>
     <button id="b-brinquedo" hidden><kbd>B</kbd><span></span></button>
     <button id="b-cheia"><kbd>F</kbd><span>Tela cheia</span></button>
     <button id="b-medidor"><kbd>I</kbd><span>Qualidade</span></button>
@@ -240,6 +242,7 @@
     <input id="console-rom" type="file" hidden>
     <button id="console-escolher" type="button" class="principal">Escolher a ROM</button>
     <p id="console-formatos" class="nota"></p>
+    <p id="console-bios" class="nota" hidden></p>
     <p class="nota">O arquivo fica no seu computador: os amigos recebem só a imagem e o som. Use jogos que você tem o direito de usar.</p>
     <details id="console-opcoes">
       <summary>Opções</summary>
@@ -261,6 +264,72 @@
     <p class="nota">Ligue o controle por cabo USB ou Bluetooth e aperte qualquer botão nele: o navegador só o reconhece depois disso. Funciona melhor no Chrome e no Edge.</p>
     <table id="console-botoes" class="botoes-jogo"></table>
   </details>
+  <button class="fechar secundario">Fechar</button>
+</dialog>
+
+<!-- Locadora -->
+<dialog id="d-locadora" aria-labelledby="loc-titulo">
+  <h2 id="loc-titulo" tabindex="-1" autofocus>Estante de jogos</h2>
+  <div class="filtros">
+    <input id="loc-busca" type="search" placeholder="Procurar um jogo" aria-label="Procurar um jogo" autocomplete="off">
+    <select id="loc-plataforma" aria-label="Estante"><option value="">Todas as estantes</option></select>
+  </div>
+  <p id="loc-estado" class="nota" role="status"></p>
+  <p id="loc-erro" class="erro" role="alert"></p>
+  <button id="loc-tentar" type="button" class="secundario" hidden>Tentar de novo</button>
+  <ul id="loc-jogos"></ul>
+  <p class="nota">Os jogos ficam em outros sites. Confira o endereço antes de baixar.</p>
+  <button class="fechar secundario">Fechar</button>
+</dialog>
+
+<dialog id="d-acervo" aria-labelledby="acervo-titulo">
+  <h2 id="acervo-titulo" tabindex="-1" autofocus>Computador da locadora</h2>
+  <form id="acervo-entrar">
+    <label for="acervo-senha">Senha da locadora</label>
+    <input id="acervo-senha" type="password" autocomplete="current-password" required>
+    <button class="principal">Entrar</button>
+  </form>
+  <p id="acervo-erro" class="erro" role="alert"></p>
+  <p id="acervo-aviso" class="nota" role="status"></p>
+  <div id="acervo-painel" hidden>
+    <label for="acervo-estante">Estante</label>
+    <select id="acervo-estante"><option value="">Todas as estantes</option></select>
+    <button id="acervo-novo" type="button" class="principal">Adicionar um jogo</button>
+    <p id="acervo-total" class="nota"></p>
+    <ul id="acervo-lista"></ul>
+    <input id="acervo-arquivo" type="file" accept="application/json,.json" hidden>
+    <div class="acoes">
+      <button id="acervo-exportar" type="button" class="secundario">Exportar a lista</button>
+      <button id="acervo-importar" type="button" class="secundario">Importar uma lista</button>
+      <button id="acervo-sair" type="button" class="secundario">Sair do painel</button>
+    </div>
+  </div>
+  <form id="acervo-form" novalidate hidden>
+    <h3 id="acervo-form-titulo"></h3>
+    <label for="jogo-nome">Nome</label>
+    <input id="jogo-nome" autocomplete="off">
+    <label for="jogo-link">Link para baixar</label>
+    <input id="jogo-link" type="url" placeholder="https://" autocomplete="off">
+    <a id="jogo-testar" target="_blank" rel="noopener noreferrer" hidden></a>
+    <div class="linha">
+      <div><label for="jogo-plataforma">Estante</label><select id="jogo-plataforma"></select></div>
+      <div><label for="jogo-tamanho">Tamanho (opcional)</label><input id="jogo-tamanho" placeholder="300 MB" autocomplete="off"></div>
+    </div>
+    <label for="jogo-descricao">Descrição (opcional)</label>
+    <textarea id="jogo-descricao" rows="3"></textarea>
+    <div class="com-capa">
+      <div id="jogo-capa-atual"></div>
+      <div>
+        <label for="jogo-capa">Link da capa (opcional)</label>
+        <input id="jogo-capa" type="url" placeholder="https://" autocomplete="off">
+        <p class="nota">Para copiar: botão direito na imagem, “Copiar endereço da imagem”. Sem link, o site desenha uma capa com o nome.</p>
+        <button id="jogo-sem-capa" type="button" class="secundario" hidden>Tirar a capa</button>
+      </div>
+    </div>
+    <label class="marcar"><input id="jogo-visivel" type="checkbox"> Mostrar na locadora</label>
+    <p class="nota">Use links de jogos que podem ser distribuídos: gratuitos, demos, de código aberto ou a página oficial da loja.</p>
+    <div class="linha"><button id="jogo-cancelar" type="button" class="secundario">Cancelar</button><button id="jogo-salvar" class="principal">Salvar</button></div>
+  </form>
   <button class="fechar secundario">Fechar</button>
 </dialog>
 
@@ -302,10 +371,10 @@
 
 <!-- Garagem -->
 <dialog id="d-comida">
-  <h2>Lanchonete</h2>
-  <p class="nota">Tudo por conta da casa. Só a pipoca dá para jogar.</p>
+  <h2>Barraca de pipoca</h2>
+  <p class="nota">Tudo por conta da casa. Cada mordida gasta um pouco; quando acabar, é só voltar. Dá para levar para o cinema, e só a pipoca dá para jogar nos outros.</p>
   <div id="comidas" class="escolhas"></div>
-  <div class="linha"><button id="largar-comida" class="secundario">Devolver o que estou segurando</button><button class="fechar secundario">Fechar</button></div>
+  <div class="linha"><button id="largar-comida" class="secundario">Jogar fora o que estou segurando</button><button class="fechar secundario">Fechar</button></div>
 </dialog>
 
 <dialog id="d-kart">
@@ -336,8 +405,6 @@
   <label for="v-voz">Volume das vozes</label><input type="range" id="v-voz" min="0" max="1" step="0.01">
   <label class="marcar"><input type="checkbox" id="ptt"> Apertar para falar (segure V)</label>
   <label for="sens">Sensibilidade do mouse</label><input type="range" id="sens" min="0.3" max="2.5" step="0.1">
-  <label for="grafico">Gráficos</label>
-  <select id="grafico"><option value="alto">Altos</option><option value="medio">Médios</option><option value="baixo">Leves</option></select>
   <details id="mudar-teclas">
     <summary>Mudar as teclas</summary>
     <p class="nota" id="aviso-tecla" role="status">Clique em uma ação e aperte a tecla nova. Esc cancela.</p>

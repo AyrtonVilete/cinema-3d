@@ -36,7 +36,7 @@ export default class Arena extends Lugar {
     }
     this.placa(letreiro("PAINTBALL", { cor: "#7dffb4" }), 11, 2.75, 0, 4.4, z0 + 0.1);
     this.porta3d(x0 + 0.1, 20.4, Math.PI / 2, "#1d3a2a");
-    this.placa(letreiro("SAGUÃO", { cor: "#ffd27a" }), 2.2, 0.55, x0 + 0.25, 3.6, 20.4, Math.PI / 2);
+    this.placa(letreiro("TROCAR DE ESPORTE", { cor: "#ffd27a", largura: 768 }), 3.2, 0.54, x0 + 0.25, 3.6, 20.4, Math.PI / 2);
     for (const x of [-27, 0, 27]) for (const z of [-20, 16]) {
       this.bloco(caixa(0.2, 7, 0.2), poste, x, 3.5, z);
       this.pontos([[x, 7.1, z]], { cor: "#fff1d0", tamanho: 2.4 });

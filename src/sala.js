@@ -1,11 +1,13 @@
 import { DurableObject } from "cloudflare:workers";
-import { ACESSORIOS, PERSONAGENS, EMOTES, FECHOU, MAX_CHAT, MAX_NOME, MAX_PESSOAS, REACOES, COMIDAS } from "../public/js/comum.js";
+import { ACESSORIOS, EMOTES, FECHOU, MAX_CHAT, MAX_NOME, MAX_PESSOAS, REACOES, COMIDAS } from "../public/js/comum.js";
+import { limparVisual, visualDoEstilo } from "../public/js/visual.js";
 import { armaValida } from "../public/js/armas.js";
 import { TEMAS, TEMA_PADRAO, pontoInicial, temaValido } from "../public/js/temas.js";
 import { limparCarro } from "../public/js/kart.js";
 import { Minijogos, quadraNova } from "./minijogos.js";
 import { areaValida } from "../public/js/lugares.js";
 import { Castigo, PROIBIDO_DE_CASTIGO } from "./castigo.js";
+import { atualizarConsoles } from "../public/js/consoles.js";
 import { Emulador } from "./emulador.js";
 import { Jogos, jogosNovos } from "./jogos.js";
 import { Lan } from "./lan.js";
@@ -82,6 +84,7 @@ export class Sala extends DurableObject {
       const salvo = await ctx.storage.get("tema");
       if (temaValido(salvo)) this.tema = salvo;
       for (const chave of ["sinuca", "cartas", "domino", "toto", "consoles", "lan", "partida", "mapa", "pista", "clima", "corrida", "quadra", "placares"]) this[chave] = (await ctx.storage.get(chave)) ?? this[chave];
+      this.consoles = atualizarConsoles(this.consoles);
       this.toto.ativa = false; // o relógio da bola não sobrevive a uma reinicialização
     });
     // Respondido pela plataforma sem acordar o objeto.
@@ -228,7 +231,7 @@ export class Sala extends DurableObject {
       case "domino": return this.acaoDomino(ws, dados, m);
       case "castigar": return this.votarCastigo(ws, dados, m);
       case "comer":
-        if (dados.comida > 0) this.transmitir({ t: "comer", id: dados.id }, ws);
+        if (dados.comida >= 0) this.transmitir({ t: "comer", id: dados.id }, ws);
         return;
       case "toto": return this.acaoToto(ws, dados, m);
       case "console": return this.acaoConsole(ws, dados, m);
@@ -351,7 +354,7 @@ export class Sala extends DurableObject {
       nome: limparTexto(m.nome, MAX_NOME) || "Visitante",
       cor: /^#[0-9a-f]{6}$/i.test(m.cor) ? m.cor.toLowerCase() : "#e8b04a",
       acess: Number.isInteger(m.acess) && ACESSORIOS[m.acess] ? m.acess : 0,
-      estilo: Number.isInteger(m.estilo) && PERSONAGENS[m.estilo] ? m.estilo : 0,
+      visual: limparVisual(m.visual ?? visualDoEstilo(m.estilo)),
       modelo: /^[a-z0-9-]{1,40}$/.test(m.modelo) ? m.modelo : "",
       p: pontoInicial(this.lugar({ area })),
       r: [0, 0],
@@ -359,6 +362,7 @@ export class Sala extends DurableObject {
       mudo: true,
       pipoca: false,
       comida: -1,
+      resta: 0, // porções da comida na mão
       emote: -1,
       palco: null,
       sfu: null, // publicação do transmissor: { sessao, nomes, pronta }
@@ -510,9 +514,11 @@ export class Sala extends DurableObject {
     if (Number.isInteger(m.comida) && m.comida >= -1 && m.comida < COMIDAS.length && !(dados.castigo > Date.now())) {
       dados.comida = m.comida;
       dados.pipoca = m.comida === 0;
+      const cheio = COMIDAS[m.comida]?.porcoes ?? 0;
+      dados.resta = Number.isInteger(m.resta) ? limitar(m.resta, Math.min(1, cheio), cheio) : cheio;
     }
     ws.serializeAttachment(dados);
-    this.transmitir({ t: "estado", id: dados.id, mudo: dados.mudo, pipoca: dados.pipoca, comida: dados.comida }, ws);
+    this.transmitir({ t: "estado", id: dados.id, mudo: dados.mudo, pipoca: dados.pipoca, comida: dados.comida, resta: dados.resta }, ws);
   }
 
   chat(dados, m) {
@@ -667,8 +673,8 @@ Object.assign(Sala.prototype, Jogos, Minijogos, Castigo, Emulador, Lan, { limpar
 // ---------- validação ----------
 
 function publico(d) {
-  const { id, nome, cor, acess, estilo = 0, modelo = "", p, r, assento, mudo, pipoca, comida = -1, castigo = 0, emote = -1, area = "cinema", time = null, fora = false, carro, ag = 0, arma = 0 } = d;
-  return { id, nome, cor, acess, estilo, modelo, p, r, assento, mudo, pipoca, comida, castigo: Math.max(0, castigo - Date.now()), emote, area, time, fora, carro, ag, arma };
+  const { id, nome, cor, acess, visual, estilo = 0, modelo = "", p, r, assento, mudo, pipoca, comida = -1, resta, castigo = 0, emote = -1, area = "cinema", time = null, fora = false, carro, ag = 0, arma = 0 } = d;
+  return { id, nome, cor, acess, visual, estilo, modelo, p, r, assento, mudo, pipoca, comida, resta, castigo: Math.max(0, castigo - Date.now()), emote, area, time, fora, carro, ag, arma };
 }
 
 /** Remove caracteres de controle e de direção de texto, junta espaços e corta. */

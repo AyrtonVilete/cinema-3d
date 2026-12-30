@@ -51,9 +51,8 @@ try {
         for (const [i, j] of [[passo, 0], [-passo, 0], [0, passo], [0, -passo]]) fila.push([x + i, z + j]);
       }
       const chega = (o, r) => pontos.some(([x, z]) => Math.hypot(x - o.x, z - o.z) < r);
-      const { computador, petisco, brinquedo, assentos } = mundo.tema;
+      const { computador, brinquedo, assentos } = mundo.tema;
       if (!chega(computador, 0.6)) problemas.push("computador inacessível");
-      if (!chega(petisco, 0.6)) problemas.push("pipoqueira inacessível");
       if (!brinquedo.noAssento && !chega(brinquedo, 0.6)) problemas.push("brinquedo inacessível");
       const sem = assentos.filter((s) => !chega(s, 1.3)).length;
       if (sem) problemas.push(`${sem} assentos inacessíveis`);

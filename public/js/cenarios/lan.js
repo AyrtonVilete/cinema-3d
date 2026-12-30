@@ -1,9 +1,12 @@
-// Lan house dos anos 2000: duas fileiras de PCs com monitor de tubo, balcão, lanches e neon.
+// Lan house dos anos 2000: duas fileiras de PCs com monitor de tubo, balcão com atendente, os jogos
+// de PC da locadora, lanches e neon.
 import * as THREE from "three";
 import { CORES_CONTROLES } from "../consoles.js";
 import { CADEIRA, LUGARES_PC, novaLan } from "../lanhouse.js";
 import * as T from "../texturas.js";
+import { Atendente, computador } from "./atendente.js";
 import { basico, caixa, padrao } from "./base.js";
+import { Estantes, placaDaLocadora } from "./estantes.js";
 import { Lugar, letreiro } from "./lugar.js";
 
 const MESA = 0.74;
@@ -131,6 +134,7 @@ export default class LanHouse extends Lugar {
     });
 
     this.montarBalcao({ bege, escuro, madeira, metal });
+    this.estantes = new Estantes(this, [{ plataforma: "PC", console: null, x: x0 + 0.21, z: -2.2, l: 3.1, ry: Math.PI / 2 }], { madeira, fundo: escuro, placa: placaDaLocadora });
 
     this.porta3d(0, z1 - 0.1, Math.PI, "#1c2f22");
     this.luzes("#e6eeff", "#4a5164", 1.7, [["#eaf3ff", 12, 0, 3.1, -1.4], ["#eaf3ff", 10, 0, 3.1, 2.4], [COR, 4, -5.6, 2.6, -4], ["#4dc3ff", 4, 5.6, 2.6, -4]]);
@@ -185,11 +189,20 @@ export default class LanHouse extends Lugar {
   montarBalcao({ bege, escuro, madeira, metal }) {
     const { x0, x1, z1 } = this.tema.limites;
     // Balcão de atendimento e a geladeira de um lado; salgadinhos do outro.
-    this.solido(madeira, x1 - 1.1, 3.4, 0.55, 1.9, 1.02);
-    this.bloco(caixa(0.66, 0.04, 2, 0.01), escuro, x1 - 1.1, 1.04, 3.4);
-    this.bloco(caixa(0.3, 0.26, 0.3, 0.02), bege, x1 - 1.05, 1.2, 3.9);
-    this.bloco(caixa(0.2, 0.02, 0.32, 0.005), bege, x1 - 1.28, 1.07, 3.1);
-    this.placa(letreiro("CAIXA", { cor: "#ffd27a", largura: 384 }), 0.9, 0.3, x1 - 0.06, 2.3, 3.4, -Math.PI / 2);
+    const bx = x1 - 1.35;
+    this.solido(madeira, bx, 3.4, 0.7, 2.1, 1.02);
+    this.bloco(caixa(0.82, 0.05, 2.2, 0.01), escuro, bx, 1.045, 3.4);
+    this.bloco(caixa(0.02, 0.08, 2.1), basico({ color: COR }), bx - 0.36, 0.84, 3.4);
+    this.colisores.push([bx, x1, 2.3, 4.5]); // atrás do balcão, só a atendente
+    const caixaDaCasa = letreiro("CAIXA", { cor: "#ffd27a", largura: 384 });
+    this.placa(caixaDaCasa, 0.9, 0.3, x1 - 0.06, 2.85, 3.85, -Math.PI / 2);
+    this.placa(caixaDaCasa, 1.1, 0.37, bx - 0.36, 0.45, 3.4, -Math.PI / 2);
+    this.computador = computador(this, { bege, escuro, x: bx, z: 2.8, topo: 1.07 });
+    this.atendente = new Atendente(this, {
+      id: "lan", nome: "Jade (atendente)", cor: "#3fb8a5", acess: 6, x: x1 - 0.62, z: 3.85, yaw: Math.PI / 2, cracha: "#ffd27a",
+      visual: { tipo: 0, pele: 4, metal: 0, penteado: 5, tinta: 8, olho: 2, oculos: 0, barba: 0, roupa: 2, baixo: 0, corBaixo: 1, tenis: 1, costas: 0 },
+      falas: ["Oi! Escolhe um PC livre e senta.", "Hoje tem campeonato de 4 contra 4!", "Refri longe do teclado, combinado?", "Os jogos de PC estão na estante ali do lado."],
+    });
     this.solido(padrao({ color: "#b3202e", roughness: 0.4 }), x1 - 0.4, 1.2, 0.66, 0.72, 1.9);
     this.bloco(caixa(0.02, 1.5, 0.58), padrao({ color: "#0e1a26", roughness: 0.15 }), x1 - 0.74, 1, 1.2);
     const bebidas = ["#d63a2f", "#4fbf5a", "#ff9a3c", "#3d8bff"].map((c) => padrao({ color: c, roughness: 0.35 }));
@@ -205,6 +218,11 @@ export default class LanHouse extends Lugar {
     this.placa(letreiro("SAÍDA", { cor: "#ffd27a", largura: 384, altura: 100 }), 0.9, 0.23, 0, 3.42, z1 - 0.2, Math.PI);
   }
 
+  /** Os jogos de PC da locadora, só para ver. */
+  mostrarJogos(jogos) {
+    return this.estantes.mostrar(jogos);
+  }
+
   /** Nomes nos monitores, o que cada tela mostra e o quadro da partida. */
   mostrarLan(estado, ocupantes, nomeDe) {
     this.pcs.forEach((pc, n) => {
@@ -215,6 +233,9 @@ export default class LanHouse extends Lugar {
       pc.tela.material = this.imagens[jogando ? "jogo" : id ? "mesa" : "desligado"];
       pc.led.material.color.set(id ? "#4dff5a" : "#123012");
     });
+    const pcs = this.pcs.map((pc, n) => [`PC ${n + 1}`, ocupantes[n] ? pc.texto : "livre"]);
+    if (this.noComputador !== pcs.join()) this.computador.escrever("LAN HOUSE", pcs);
+    this.noComputador = pcs.join();
     const linhas = !estado.dono ? ["PCS LIVRES", "Sente em um PC e aperte E"]
       : [estado.mapa, !estado.pronta ? `${nomeDe(estado.dono)} está abrindo a partida` : `Servidor: ${nomeDe(estado.dono)} · ${estado.jogando.length} de ${LUGARES_PC.length} jogando`];
     const chave = linhas.join("|");
@@ -224,9 +245,12 @@ export default class LanHouse extends Lugar {
     }
   }
 
-  animar() {}
+  animar(dt, tempo) {
+    this.atendente.atualizar(dt, tempo, this.visitante);
+  }
 
   remover() {
+    this.removido = true;
     for (const m of Object.values(this.imagens)) {
       m.map?.dispose();
       m.dispose();

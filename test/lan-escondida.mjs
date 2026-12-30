@@ -29,7 +29,7 @@ async function entrar(nome, n) {
   await p.uncheck("#com-mic");
   await p.click("#entrar");
   await p.waitForSelector("#barra");
-  await p.evaluate((n) => { const g = document.getElementById("grafico"); g.value = "baixo"; g.dispatchEvent(new Event("change", { bubbles: true })); cine.rede.enviar({ t: "sentar", n }); }, n);
+  await p.evaluate((n) => { cine.rede.enviar({ t: "sentar", n }); }, n);
   await ate(p, () => cine.eu.assento >= 0);
   await p.evaluate(() => cine.lan.abrir());
   await ate(p, () => cine.lan.copia !== undefined);

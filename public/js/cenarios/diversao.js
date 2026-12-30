@@ -59,7 +59,7 @@ export default class Diversao extends Lugar {
     this.cestaEm = CESTA.x;
 
     this.porta3d(0, z1 - 0.1, Math.PI, "#3a2a5c");
-    this.placa(letreiro("SAGUÃO", { cor: "#ffd27a" }), 2.2, 0.55, 0, 3.6, z1 - 0.2, Math.PI);
+    this.placa(letreiro("TROCAR DE ESPORTE", { cor: "#ffd27a", largura: 768 }), 3.2, 0.54, 0, 3.6, z1 - 0.2, Math.PI);
     this.luzes("#e8dcff", "#241a3a", 1.4, [["#ffffff", 30, x, 3.6, z - 10], ["#4dc3ff", 16, x, 3.5, z - 3], ["#ffd9a0", 30, CESTA.x, 4.2, CESTA.z - 3], ["#ff77c8", 14, 0, 4, 4]]);
   }
 

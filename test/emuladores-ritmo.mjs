@@ -54,4 +54,20 @@ const medir = (p, n) => p.evaluate(async (n) => {
 // O cartucho de teste só lê os controles a cada 36 ms e guarda som na fila: parte do atraso é dele.
 const [dono, convidada] = [await medir(ana, 0), await medir(bia, 1)];
 conferir("atraso do botão à imagem", convidada < 250, `dono ${dono} ms, convidada ${convidada} ms`);
+console.log("      medidor da convidada:", await bia.evaluate(() => JSON.stringify(cine.emulador.atraso)));
+const espera = await bia.evaluate(async () => {
+  let enviou;
+  const { canal } = cine.emulador.recebe, enviar = canal.send.bind(canal);
+  canal.send = (d) => { enviou ??= performance.now(); enviar(d); };
+  const lista = [];
+  for (let i = 0; i < 20; i++) {
+    await new Promise((r) => setTimeout(r, 150 + i * 3));
+    enviou = undefined;
+    const t = performance.now();
+    dispatchEvent(new KeyboardEvent(i % 2 ? "keyup" : "keydown", { code: "KeyJ", bubbles: true, cancelable: true }));
+    lista.push(enviou - t);
+  }
+  return Math.max(...lista);
+});
+conferir("o botão sai na hora, sem esperar o quadro da sala", espera < 5, `${espera.toFixed(1)} ms no pior caso`);
 await encerrar();

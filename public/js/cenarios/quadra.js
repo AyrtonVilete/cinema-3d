@@ -65,7 +65,7 @@ export default class Quadra extends Lugar {
     this.placar = letreiro("QUADRA DO PIPOCA", { cor: "#ffd27a", largura: 1024, altura: 200 });
     this.placa(this.placar, 8, 1.56, 0, 4.4, C.z0 - 0.1);
     this.porta3d(0, z1 - 0.1, Math.PI, "#2a4a6a");
-    this.placa(letreiro("SAGUÃO", { cor: "#ffd27a" }), 2.2, 0.55, 0, 3.6, z1 - 0.2, Math.PI);
+    this.placa(letreiro("TROCAR DE ESPORTE", { cor: "#ffd27a", largura: 768 }), 3.2, 0.54, 0, 3.6, z1 - 0.2, Math.PI);
 
     const futebol = texturaBola();
     this.bolaFutebol = this.malha(new THREE.SphereGeometry(RAIO_BOLA.futebol, 24, 16), padrao({ map: futebol, roughness: 0.5 }), CENTRO.x, RAIO_BOLA.futebol, CENTRO.z);

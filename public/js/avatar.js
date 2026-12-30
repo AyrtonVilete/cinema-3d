@@ -1,5 +1,5 @@
 import { DORMIR, DURACAO_PULO, EMOTES, alturaPulo } from "./comum.js";
-import { criarComida, criarGaiola } from "./extras.js";
+import { criarComida, criarGaiola, mostrarResto } from "./extras.js";
 // Bonequinhos dos participantes. A frente do avatar aponta para -z (yaw 0 = olhando a tela).
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -38,11 +38,16 @@ export function criarBalde() {
   peca(b, new THREE.CylinderGeometry(0.13, 0.095, 0.24, 20, 1, true),
     new THREE.MeshStandardMaterial({ map: texBalde, side: THREE.DoubleSide, roughness: 0.8 }), 0, 0, 0);
   const milho = new THREE.MeshStandardMaterial({ color: "#fff0c4", roughness: 0.9 });
-  const grao = geometriaGrao(0.036);
+  const grao = geometriaGrao(0.036), graos = [];
   for (let i = 0; i < 26; i++) {
     const a = i * 2.4, r = 0.0225 * Math.sqrt(i);
-    peca(b, grao, milho, Math.cos(a) * r, 0.11 + (0.12 - r) * 0.35, Math.sin(a) * r).rotation.set(a, a * 2, 0);
+    const g = peca(b, grao, milho, Math.cos(a) * r, 0.11 + (0.12 - r) * 0.35, Math.sin(a) * r);
+    g.rotation.set(a, a * 2, 0);
+    graos.push(g);
   }
+  // Some primeiro o que está no alto; no fundo do balde fica escuro.
+  peca(b, new THREE.CircleGeometry(0.115, 20), new THREE.MeshStandardMaterial({ color: "#c98a3a", roughness: 1 }), 0, 0.03, 0).rotation.x = -Math.PI / 2;
+  b.userData.partes = graos;
   return b;
 }
 
@@ -136,6 +141,54 @@ const enfeites = [
       peca(c, new THREE.ConeGeometry(0.055, 0.13, 8), dourado, Math.sin(a) * 0.2, 0.42, Math.cos(a) * 0.2);
     }
   },
+  (c, mat) => { // fone de ouvido
+    peca(c, new THREE.TorusGeometry(0.335, 0.022, 8, 28, Math.PI), preto, 0, 0, 0);
+    for (const x of [-0.335, 0.335]) {
+      peca(c, new THREE.CylinderGeometry(0.095, 0.095, 0.075, 20), preto, x, -0.03, 0).rotation.z = Math.PI / 2;
+      peca(c, new THREE.CylinderGeometry(0.06, 0.06, 0.09, 20), mat, x, -0.03, 0).rotation.z = Math.PI / 2;
+    }
+  },
+  (c) => { // chapéu de cowboy
+    const couro = new THREE.MeshStandardMaterial({ color: "#8a5a34", roughness: 0.8, side: THREE.DoubleSide });
+    const aba = new THREE.CylinderGeometry(0.5, 0.5, 0.025, 36, 1);
+    const p = aba.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + (p.getX(i) / 0.5) ** 2 * 0.13);
+    aba.computeVertexNormals();
+    peca(c, aba, couro, 0, 0.2, 0).scale.z = 0.86;
+    peca(c, new THREE.CylinderGeometry(0.2, 0.29, 0.27, 28), couro, 0, 0.33, 0).scale.z = 0.85;
+    peca(c, new THREE.CylinderGeometry(0.287, 0.295, 0.045, 28), preto, 0, 0.23, 0).scale.z = 0.86;
+  },
+  (c, mat) => { // laço
+    for (const l of [-1, 1]) peca(c, new THREE.ConeGeometry(0.1, 0.18, 14), mat, 0.12 + l * 0.09, 0.33, -0.08).rotation.z = l * Math.PI / 2;
+    peca(c, new THREE.SphereGeometry(0.045, 14, 10), mat, 0.12, 0.33, -0.08);
+  },
+  (c) => { // auréola
+    const luz = new THREE.MeshBasicMaterial({ color: "#ffe89a", toneMapped: false });
+    peca(c, new THREE.TorusGeometry(0.21, 0.024, 10, 36), luz, 0, 0.56, 0).rotation.x = Math.PI / 2 - 0.15;
+  },
+  (c) => { // gorro de Natal
+    const [la, algodao] = ["#c8323e", "#f6f3ee"].map((color) => new THREE.MeshStandardMaterial({ color, roughness: 1 }));
+    peca(c, new THREE.TorusGeometry(0.28, 0.06, 10, 28), algodao, 0, 0.17, 0).rotation.x = Math.PI / 2;
+    peca(c, new THREE.ConeGeometry(0.28, 0.42, 24), la, 0.03, 0.36, 0).rotation.z = -0.18;
+    peca(c, new THREE.SphereGeometry(0.075, 14, 10), algodao, 0.09, 0.58, 0);
+  },
+  (c) => { // chifres
+    const osso = new THREE.MeshStandardMaterial({ color: "#b3202e", roughness: 0.4 });
+    for (const l of [-1, 1]) {
+      const curva = new THREE.CatmullRomCurve3([[0.16, 0.24, -0.06], [0.24, 0.36, -0.07], [0.23, 0.5, -0.1]].map(([x, y, z]) => new THREE.Vector3(l * x, y, z)));
+      const g = new THREE.TubeGeometry(curva, 10, 0.045, 10);
+      const p = g.attributes.position, m = new THREE.Vector3();
+      for (let i = 0; i <= 10; i++) {
+        curva.getPointAt(i / 10, m);
+        const f = 1 - (i / 10) * 0.92;
+        for (let k = 0; k <= 10; k++) {
+          const n = i * 11 + k;
+          p.setXYZ(n, m.x + (p.getX(n) - m.x) * f, m.y + (p.getY(n) - m.y) * f, m.z + (p.getZ(n) - m.z) * f);
+        }
+      }
+      peca(c, g, osso, 0, 0, 0);
+    }
+  },
 ];
 
 export class Avatar {
@@ -157,7 +210,7 @@ export class Avatar {
     this.sombra.rotation.x = -Math.PI / 2;
     this.corpo = new THREE.Group();
     this.grupo.add(this.corpo);
-    const { roupaEscura } = montarPersonagem(this, pessoa.estilo, pessoa.cor);
+    const { roupaEscura } = montarPersonagem(this, pessoa);
     enfeites[pessoa.acess]?.(this.enfeite, roupaEscura);
     // O que some se a pessoa usar um personagem .vrm.
     this.partes = [...this.corpo.children, ...this.grupo.children.filter((c) => c !== this.corpo && c !== this.sombra)];
@@ -167,7 +220,7 @@ export class Avatar {
       });
     }
 
-    this.servir(pessoa.comida ?? (pessoa.pipoca ? 0 : -1));
+    this.servir(pessoa.comida ?? (pessoa.pipoca ? 0 : -1), pessoa.resta);
 
     this.nome = this.placa(null);
     this.etiquetar(false);
@@ -394,14 +447,15 @@ export class Avatar {
     }
   }
 
-  /** Troca o que a pessoa tem nas mãos (-1 = nada). */
-  servir(n) {
-    if (n === this.servido) return;
+  /** Troca o que a pessoa tem nas mãos (-1 = nada); `resta` são as porções que faltam. */
+  servir(n, resta) {
+    if (n === this.servido) return mostrarResto(this.balde, n, resta);
     this.servido = n;
     if (this.balde) this.corpo.remove(this.balde);
     this.balde = criarComida(Math.max(0, n), criarBalde);
     this.balde.position.set(0, 0.62, -0.38);
     this.balde.visible = n >= 0;
+    mostrarResto(this.balde, n, resta);
     this.corpo.add(this.balde);
   }
 
@@ -416,10 +470,10 @@ export class Avatar {
     this.definirEmote(-1);
   }
 
-  definirEstado({ mudo, pipoca, comida = pipoca ? 0 : -1 }) {
+  definirEstado({ mudo, pipoca, comida = pipoca ? 0 : -1, resta }) {
     const mudou = mudo !== this.dados.mudo;
-    Object.assign(this.dados, { mudo, pipoca, comida });
-    this.servir(comida);
+    Object.assign(this.dados, { mudo, pipoca, comida, resta });
+    this.servir(comida, resta);
     if (mudou) this.etiquetar(this.falando);
   }
 
@@ -469,7 +523,7 @@ export class Avatar {
     // Água e falta de gravidade levantam o corpo todo, sem mexer na posição de verdade.
     const { cenario, tema } = this.mundo;
     const solto = this.assento?.boia ? balanco(tempo, this.dados.assento) : cenario?.flutuar(tempo, g.x, g.z, this.semente) ?? 0;
-    this.sobe = this.sentado && !this.assento.boia ? solto * 0.4 : solto;
+    this.sobe = this.sentado && !this.assento?.boia ? solto * 0.4 : solto;
     this.tempoPulo = (this.tempoPulo ?? DURACAO_PULO) + dt;
     if (!this.sentado) this.sobe += alturaPulo(this.tempoPulo);
     const nadando = !this.sentado && !!tema.nadavel?.(g.x, g.z);
@@ -483,7 +537,7 @@ export class Avatar {
     const s = Math.sin(this.fase);
 
     // Sentado, o corpo fica virado para a tela e só a cabeça acompanha o olhar.
-    const corpoYaw = this.sentado ? this.assento.yaw : this.yaw;
+    const corpoYaw = (this.sentado ? this.assento?.yaw : null) ?? this.yaw; // trocando de sala, o assento some antes de levantar
     const giro = this.yaw - corpoYaw;
     this.grupo.rotation.y = corpoYaw;
     this.cabeca.rotation.set(this.pitch * 0.7,

@@ -23,7 +23,6 @@ export default class DriveIn extends CenarioBase {
     this.carros();
     this.enfeites();
     this.criarComputador({ facho: "#ffcf6b" });
-    this.criarPipoqueira();
     this.cabines();
     this.criarFeixe([0, 7.2, 19.6], 0.9);
     this.colisores.push([-14, 14, -19, -17]);
@@ -164,8 +163,8 @@ export default class DriveIn extends CenarioBase {
   }
 
   cabines() {
-    // Trailers atrás do computador e da pipoqueira.
-    for (const [alvo, cor, nome, tinta] of [[this.tema.computador, "#3a7d8c", "PROJEÇÃO", "#ffcf6b"], [this.tema.petisco, "#c8493f", "LANCHES", "#ffe066"]]) {
+    // Trailer atrás do computador.
+    for (const [alvo, cor, nome, tinta] of [[this.tema.computador, "#3a7d8c", "PROJEÇÃO", "#ffcf6b"]]) {
       const g = this.lugar(alvo);
       this.malha(caixa(4.2, 2.7, 1.8, 0.3), padrao({ color: cor, roughness: 0.4 }), 0, 1.75, -1.6, g);
       this.malha(caixa(4.24, 0.3, 1.84, 0.1), padrao({ color: "#f3ead6" }), 0, 1.5, -1.6, g);

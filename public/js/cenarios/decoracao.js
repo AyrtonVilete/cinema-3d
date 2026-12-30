@@ -40,7 +40,7 @@ const forma = (g, cor, pontos) => {
   pontos.forEach((p) => g.lineTo(...p));
   g.fill();
 };
-/** Balde de pipoca com pernas: o herói inventado das quatro salas. `t` é o tamanho do pixel. */
+/** Balde de pipoca com pernas: o herói inventado de todas as salas. `t` é o tamanho do pixel. */
 function heroi(g, x, y, t, cor = "#d63a2f") {
   const mapa = ["..p.pp..", ".pppppp.", "pppppppp", "rwrwrwrw", "rwkwrkrw", "rwrwrwrw", ".rwrwrw.", ".rwrwrw.", ".b....b.", "bb....bb"];
   const cores = { p: "#fff0b8", r: cor, w: "#ffffff", k: "#141414", b: "#5a3216" };
@@ -50,49 +50,171 @@ function heroi(g, x, y, t, cor = "#d63a2f") {
 // ---------- painéis: cada um recebe o canvas e desenha uma fase ----------
 
 const PAINEIS = {
-  nes: [
+  ps1: [
     (g, l, a) => {
-      faixa(g, "#5c94fc", 0, 0, l, a);
-      for (const [x, y] of [[20, 12], [92, 20], [150, 9], [214, 18]]) {
-        faixa(g, "#ffffff", x, y + 4, 26, 6);
-        faixa(g, "#ffffff", x + 5, y, 15, 5);
-        faixa(g, "#a8d0ff", x + 3, y + 9, 20, 2);
+      degrade(g, ["#0b1036", "#3a2a78", "#e0608a", "#ffb46a"], l, 230);
+      bola(g, "#ffe2a0", 520, 214, 74);
+      // Cidade facetada e a pista suspensa.
+      const r = sorteio(21);
+      for (let i = 0; i < 26; i++) {
+        const x = i * 42 - 20, h = 50 + r(130), w = 26 + r(22);
+        forma(g, "#241f55", [[x, 236], [x, 236 - h], [x + w, 236 - h - 12], [x + w, 236]]);
+        forma(g, "#171441", [[x + w, 236], [x + w, 236 - h - 12], [x + w + 12, 236 - h], [x + w + 12, 236]]);
+        for (let j = 0; j < h - 16; j += 16) if (r(3)) faixa(g, r(2) ? "#ffd27a" : "#6fd8ff", x + 6 + r(w - 14), 226 - j, 7, 5);
       }
-      for (const [x, n] of [[6, 5], [118, 3], [196, 6]]) for (let i = 0; i < n; i++) faixa(g, i % 2 ? "#00a800" : "#58d854", x + (n - i) * 5, 78 - (n - i) * 5, i * 10 + 10, 5);
-      for (let x = 0; x < l; x += 12) {
-        faixa(g, "#c84c0c", x, 78, 12, 18);
-        faixa(g, "#fcbcb0", x, 78, 11, 1);
-        faixa(g, "#3a1400", x + 11, 78, 1, 18);
-        faixa(g, "#3a1400", x, 86, 12, 1);
+      degrade(g, ["#1a1740", "#0c0b24"], l, 160, 234);
+      forma(g, "#464c78", [[470, 236], [570, 236], [1010, 384], [40, 384]]);
+      forma(g, "#5a628f", [[500, 236], [540, 236], [700, 384], [350, 384]]);
+      for (const d of [-1, 1]) {
+        forma(g, "#2ad4d9", [[520 + d * 48, 236], [520 + d * 52, 236], [520 + d * 480, 384], [520 + d * 440, 384]]);
+        for (let i = 1; i < 6; i++) bola(g, "#bffcff", 520 + d * (50 + i * i * 14), 236 + i * i * 5, 2 + i * 1.6);
       }
-      for (const [x, y, n] of [[52, 46, 4], [132, 40, 5], [170, 58, 2]]) for (let i = 0; i < n; i++) {
-        const especial = i % 2;
-        faixa(g, "#3a1400", x + i * 11, y, 11, 11);
-        faixa(g, especial ? "#fca044" : "#c84c0c", x + i * 11, y, 10, 10);
-        if (especial) faixa(g, "#fff0b8", x + i * 11 + 3, y + 3, 4, 4);
+      for (const [x, y, t, cor, sombra] of [[330, 290, 13, "#e8483e", "#9c2420"], [640, 262, 8, "#5aa8ff", "#2a62b0"], [560, 318, 15, "#f2c230", "#a87f12"]]) {
+        bola(g, "rgba(42,212,217,.5)", x, y + t * 3.4, t * 5, t * 0.9);
+        forma(g, cor, [[x - t * 5, y + t * 2], [x, y - t], [x + t * 5, y + t * 2], [x, y + t * 3]]);
+        forma(g, sombra, [[x, y - t], [x + t * 5, y + t * 2], [x, y + t * 3]]);
+        forma(g, "#d8f4ff", [[x - t, y + t * 0.6], [x, y - t * 0.4], [x + t, y + t * 0.6], [x, y + t * 1.2]]);
       }
-      for (const [x, h] of [[100, 18], [228, 26]]) {
-        faixa(g, "#e06a00", x + 2, 78 - h, 14, h);
-        faixa(g, "#ffb04a", x + 4, 78 - h, 3, h);
-        faixa(g, "#e06a00", x, 78 - h, 18, 6);
-      }
-      heroi(g, 68, 58, 2);
     },
     (g, l, a) => {
-      faixa(g, "#080818", 0, 0, l, a);
-      const r = sorteio(11);
-      for (let i = 0; i < 70; i++) faixa(g, i % 3 ? "#7c7cfc" : "#ffffff", r(l), r(60), 1, 1);
-      bola(g, "#fcd8a8", 214, 20, 11);
-      faixa(g, "#503000", 0, 82, l, 14);
-      for (let x = 0; x < l; x += 8) faixa(g, "#ac7c00", x, 82, 7, 5);
-      for (const [x, w, h] of [[14, 40, 44], [150, 54, 52]]) {
-        faixa(g, "#7c7c7c", x, 82 - h, w, h);
-        for (let i = 0; i < w; i += 8) faixa(g, "#7c7c7c", x + i, 78 - h, 5, 4);
-        for (let j = 0; j < h; j += 6) for (let i = (j % 12) ? 4 : 0; i < w; i += 8) faixa(g, "#545454", x + i, 82 - h + j, 1, 5);
-        faixa(g, "#fca044", x + w / 2 - 5, 66, 10, 16);
+      degrade(g, ["#101a2e", "#28465a", "#5a7a72"], l, a);
+      bola(g, "#e8f0d8", 800, 78, 40);
+      forma(g, "#1c3140", [[0, 260], [150, 120], [300, 230], [420, 150], [600, 250], [820, 140], [1024, 240], [1024, 384], [0, 384]]);
+      // Mansão no alto, com janelas acesas.
+      for (const [x, w, h] of [[400, 90, 120], [500, 130, 170], [620, 90, 130]]) {
+        forma(g, "#2e2a40", [[x - w / 2, 262], [x - w / 2, 262 - h], [x + w * 0.2, 262 - h], [x + w * 0.2, 262]]);
+        forma(g, "#201d30", [[x + w * 0.2, 262], [x + w * 0.2, 262 - h], [x + w / 2, 262 - h + 14], [x + w / 2, 262]]);
+        forma(g, "#4a3350", [[x - w * 0.6, 262 - h], [x - w * 0.12, 262 - h - 60], [x + w * 0.6, 262 - h + 10], [x + w * 0.2, 262 - h]]);
+        for (let j = 0; j < 3; j++) faixa(g, "#ffc85a", x - w * 0.32, 262 - h + 24 + j * 40, 15, 22);
       }
-      for (const [x, y] of [[80, 60], [98, 50], [116, 40]]) faixa(g, "#0078f8", x, y, 14, 4);
-      heroi(g, 116, 20, 2, "#0078f8");
+      forma(g, "#22362c", [[0, 280], [300, 256], [760, 254], [1024, 290], [1024, 384], [0, 384]]);
+      forma(g, "#6a5a48", [[490, 262], [530, 262], [660, 384], [330, 384]]);
+      for (const [x, h] of [[90, 170], [220, 130], [820, 150], [950, 190]]) for (let i = 0; i < 3; i++) {
+        forma(g, i % 2 ? "#14261f" : "#1a3228", [[x - h * (0.36 - i * 0.07), 340 - i * h * 0.27], [x, 340 - h * 0.5 - i * h * 0.27], [x + h * (0.36 - i * 0.07), 340 - i * h * 0.27]]);
+      }
+      for (const [x, y, t] of [[690, 296, 44], [742, 304, 34], [708, 254, 32]]) {
+        faixa(g, "#a8743a", x, y, t, t);
+        forma(g, "#6e4820", [[x + t, y], [x + t * 1.3, y - t * 0.2], [x + t * 1.3, y + t * 0.8], [x + t, y + t]]);
+        forma(g, "#c8945a", [[x, y], [x + t * 0.3, y - t * 0.2], [x + t * 1.3, y - t * 0.2], [x + t, y]]);
+      }
+      heroi(g, 452, 262, 9);
+    },
+  ],
+  saturn: [
+    (g, l, a) => {
+      faixa(g, "#070716", 0, 0, l, a);
+      const r = sorteio(17);
+      for (let i = 0; i < 130; i++) faixa(g, ["#ffffff", "#8a9cff", "#ffc8a0"][i % 3], r(l), r(a), 1 + (i % 9 === 0), 1);
+      for (let i = 0; i < 18; i++) bola(g, "rgba(150,60,170,.09)", 60 + r(150), 40 + r(50), 40, 18);
+      // Planeta com anéis: metade atrás, metade na frente.
+      const anel = (de, ate) => [["#7a5a3a", 74], ["#d8a868", 66], ["#a87c48", 58]].forEach(([cor, raio]) => {
+        g.strokeStyle = cor;
+        g.lineWidth = 5;
+        g.beginPath();
+        g.ellipse(262, 58, raio, raio * 0.24, -0.25, de, ate);
+        g.stroke();
+      });
+      anel(Math.PI, Math.PI * 2);
+      bola(g, "#e8b878", 262, 58, 36);
+      g.save();
+      g.clip();
+      for (const [y, h, cor] of [[28, 8, "#c88f50"], [46, 6, "#f4d8a0"], [60, 9, "#c88f50"], [80, 8, "#a86c38"]]) faixa(g, cor, 220, y, 90, h);
+      g.restore();
+      anel(0, Math.PI);
+      for (const [x, y, t, cor] of [[52, 60, 3, "#e8f0ff"], [96, 96, 2, "#ff8a5c"]]) {
+        forma(g, cor, [[x, y], [x + t * 12, y + t * 3], [x, y + t * 6], [x + t * 3, y + t * 3]]);
+        forma(g, "#5a7ad6", [[x + t * 3, y + t * 2], [x + t * 8, y + t * 3], [x + t * 3, y + t * 4]]);
+        for (let i = 0; i < 4; i++) faixa(g, i % 2 ? "#ffd23c" : "#ff7a3c", x - 4 - i * 5, y + t * 3 - 1, 4, 3);
+        for (let i = 0; i < 4; i++) faixa(g, "#7dffe0", x + t * 14 + i * 15, y + t * 3, 9, 1.5);
+      }
+      for (const [x, y] of [[196, 22], [214, 110], [184, 88], [160, 34]]) {
+        bola(g, "#8a3ac0", x, y, 7, 5);
+        bola(g, "#e08aff", x, y - 2, 3, 2);
+      }
+    },
+    (g, l, a) => {
+      degrade(g, ["#ff7a4a", "#ffb86a", "#ffe6b0"], l, 90);
+      bola(g, "#fff2d0", 176, 58, 26);
+      forma(g, "#a8506a", [[0, 90], [70, 40], [130, 84], [230, 34], [300, 80], [352, 50], [352, 96], [0, 96]]);
+      for (const x of [22, 302]) {
+        for (const d of [0, 24]) faixa(g, "#b02a2a", x + d, 34, 5, 64);
+        faixa(g, "#8a1c1c", x - 8, 28, 46, 7);
+        faixa(g, "#b02a2a", x - 3, 42, 36, 4);
+      }
+      faixa(g, "#8a5a34", 0, 96, l, 36);
+      for (let i = -8; i < 30; i++) forma(g, i % 2 ? "#a06c40" : "#94623a", [[176 + (i - 11) * 16, 96], [176 + (i - 10) * 16, 96], [176 + (i - 10) * 30, 132], [176 + (i - 11) * 30, 132]]);
+      faixa(g, "#5a3418", 0, 94, l, 3);
+      heroi(g, 112, 80, 4, "#3d6be0");
+      heroi(g, 206, 80, 4, "#d63a2f");
+      forma(g, "#fff2a0", [[176, 78], [181, 90], [194, 88], [184, 97], [190, 110], [177, 103], [168, 113], [168, 100], [156, 95], [170, 91]]);
+      for (const [x, cor, w] of [[18, "#4fd06a", 118], [216, "#f2c230", 78]]) {
+        faixa(g, "#141420", x, 7, 122, 8);
+        faixa(g, cor, x + 2, 9, w, 4);
+      }
+      faixa(g, "#141420", 160, 4, 32, 15);
+      g.fillStyle = "#ffffff";
+      g.font = "bold 12px system-ui, sans-serif";
+      g.fillText("60", 169, 16);
+    },
+  ],
+  neogeo: [
+    (g, l, a) => {
+      degrade(g, ["#4a7ab0", "#a8c8d0", "#f0d8a0"], l, 86);
+      const r = sorteio(31);
+      for (let i = 0; i < 9; i++) for (let k = 0; k < 5; k++) bola(g, "rgba(255,246,224,.55)", 20 + i * 42 + r(26), 16 + r(16), 8 + r(9), 5);
+      for (let x = 0; x < l; x += 3) faixa(g, "#7a8a70", x, 72 - Math.abs(Math.sin(x / 40)) * 20 - r(3), 3, 40);
+      // Ruínas, trincheira e um tanque de lata de pipoca.
+      for (const [x, w, h] of [[8, 46, 52], [232, 62, 60]]) {
+        for (let i = 0; i < w; i += 6) {
+          const y = 92 - h + r(14);
+          faixa(g, "#b09070", x + i, y, 6, 92 - y);
+          faixa(g, "#8a6c50", x + i, y, 1, 92 - y);
+        }
+        for (let j = 0; j < h - 22; j += 18) for (let i = 8; i < w - 10; i += 18) faixa(g, "#3a2c28", x + i, 92 - h + 20 + j, 8, 10);
+      }
+      faixa(g, "#94703e", 0, 90, l, 30);
+      for (let i = 0; i < 90; i++) faixa(g, i % 2 ? "#6e5028" : "#b89058", r(l), 92 + r(28), 3 + r(5), 1);
+      for (let i = 0; i < 9; i++) for (let j = 0; j < 2; j++) bola(g, j ? "#c8a870" : "#a88850", 178 + i * 9 + j * 4, 92 - j * 5, 5.5, 3.5);
+      const [x, y] = [70, 66];
+      faixa(g, "#2c3022", x, y + 20, 62, 11);
+      for (let i = 0; i < 6; i++) bola(g, "#59604a", x + 6 + i * 10, y + 26, 5);
+      forma(g, "#6a7a3a", [[x + 2, y + 20], [x + 10, y + 8], [x + 50, y + 8], [x + 60, y + 20]]);
+      bola(g, "#7c8e44", x + 28, y + 6, 15, 10);
+      faixa(g, "#4c5828", x + 40, y + 1, 32, 5);
+      faixa(g, "#6a7a3a", x + 68, y - 1, 7, 9);
+      heroi(g, x + 20, y - 18, 2);
+      for (const [bx, by, t] of [[164, 66, 15], [156, 58, 9], [174, 56, 10]]) {
+        bola(g, "#e8482a", bx, by, t);
+        bola(g, "#ffa83c", bx, by, t * 0.7);
+        bola(g, "#fff2b0", bx, by, t * 0.35);
+      }
+      heroi(g, 204, 66, 2, "#4fbf5a");
+    },
+    (g, l, a) => {
+      degrade(g, ["#12102c", "#4a1c50", "#b03a5a"], l, 70);
+      // Ringue de rua à noite, com plateia.
+      const r = sorteio(13);
+      for (let i = 0; i < 12; i++) {
+        faixa(g, i % 2 ? "#1c1838" : "#241e46", i * 28, 18 + r(22), 26, 60);
+        for (let j = 0; j < 4; j++) if (r(3)) faixa(g, "#ffd27a", i * 28 + 5 + r(14), 40 + j * 8, 4, 4);
+      }
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 34; i++) {
+        const px = i * 10 - (j % 2) * 5, py = 62 + j * 8 + r(3);
+        bola(g, ["#e8b890", "#a8744c", "#6e4630", "#f4d4b0"][r(4)], px, py, 4);
+        faixa(g, ["#d63a2f", "#3d8bff", "#f2c230", "#4fbf5a", "#8a5cff"][r(5)], px - 5, py + 4, 10, 8);
+      }
+      degrade(g, ["#5a5a70", "#3c3c50"], l, 34, 86);
+      for (const y of [80, 86]) faixa(g, "#f2c230", 0, y, l, 2);
+      for (const px of [6, 306]) faixa(g, "#c0c4d0", px, 72, 8, 22);
+      heroi(g, 96, 74, 4, "#f2c230");
+      heroi(g, 188, 74, 4, "#8a5cff");
+      for (let i = 0; i < 9; i++) bola(g, i % 2 ? "#6fd8ff" : "#ffffff", 134 + i * 5.4, 92 + Math.sin(i * 1.7) * 3, 3 + (i === 8) * 5);
+      faixa(g, "#0a0a14", 118, 8, 84, 20);
+      g.strokeStyle = g.fillStyle = "#ff4f6a";
+      g.lineWidth = 1;
+      g.strokeRect(120.5, 10.5, 79, 15);
+      g.font = "bold 12px system-ui, sans-serif";
+      g.fillText("ROUND 1", 131, 22);
     },
   ],
   snes: [
@@ -224,7 +346,7 @@ const PAINEIS = {
     },
   ],
 };
-const TAMANHOS = { nes: [256, 96, pixels], snes: [384, 144, pixels], mega: [320, 144, pixels], n64: [1024, 384, tela] };
+const TAMANHOS = { ps1: [1024, 384, tela], saturn: [352, 132, pixels], neogeo: [320, 120, pixels], snes: [384, 144, pixels], mega: [320, 144, pixels], n64: [1024, 384, tela] };
 
 export function paineis(id) {
   const [l, a, como] = TAMANHOS[id];
@@ -246,7 +368,7 @@ export const poster = (id, titulo, cor, n) => tela(420, 600, (g, l, a) => {
     g.fill();
   }
   g.restore();
-  if (id === "n64") bola(g, "rgba(0,0,0,.3)", l / 2, 476, 120, 20);
+  if (["n64", "ps1"].includes(id)) bola(g, "rgba(0,0,0,.3)", l / 2, 476, 120, 20);
   heroi(g, l / 2 - 88, 252, 22, ["#d63a2f", "#3d8bff", "#4fbf5a", "#8a5cff"][n % 4]);
   g.textAlign = "center";
   g.fillStyle = "#fff4dc";
@@ -294,17 +416,53 @@ const fliperama = (fundo, cores) => tela(512, 512, (g, l) => {
 const fosco = (color, roughness = 0.75) => padrao({ color, roughness });
 
 const ENFEITES = {
-  /** Escada de blocos e um cano por onde sai pipoca. */
-  nes(s, z) {
-    const tijolo = fosco("#c8562a"), ouro = fosco("#f2a53c", 0.4), cano = fosco("#e07a1c", 0.35), milho = fosco("#fff0b8");
-    [3, 2, 1].forEach((n, i) => {
-      for (let j = 0; j < n; j++) s.bloco(caixa(0.58, 0.58, 0.58, 0.03), j === n - 1 ? ouro : tijolo, -7.6 + i * 0.6, 0.3 + j * 0.6, z);
-    });
-    s.colisores.push([-7.9, -6.1, z - 0.3, z + 0.3]);
-    s.bloco(new THREE.CylinderGeometry(0.42, 0.42, 1.1, 28), cano, 7, 0.55, z);
-    s.bloco(new THREE.CylinderGeometry(0.52, 0.52, 0.34, 28), cano, 7, 1.2, z);
-    for (let i = 0; i < 11; i++) s.bloco(new THREE.IcosahedronGeometry(0.17, 1), milho, 7 + Math.cos(i * 2.4) * 0.27, 1.42 + (i % 4) * 0.08, z + Math.sin(i * 2.4) * 0.27);
-    s.colisores.push([6.5, 7.5, z - 0.5, z + 0.5]);
+  /** Caixotes empilhados e um disco enorme em um pedestal. */
+  ps1(s, z) {
+    const madeira = fosco("#a8743a"), ripa = fosco("#6e4820"), base = fosco("#3c4058", 0.4);
+    for (const [x, y, t] of [[-7.35, 0.4, 0.8], [-6.5, 0.36, 0.72], [-6.95, 1.12, 0.66]]) {
+      s.bloco(caixa(t, t, t, 0.02), madeira, x, y, z);
+      for (const d of [-0.42, 0.42]) {
+        s.bloco(caixa(t + 0.03, t * 0.14, t + 0.03, 0.01), ripa, x, y + d * t, z);
+        s.bloco(caixa(t * 0.14, t, t + 0.03, 0.01), ripa, x + d * t, y, z);
+      }
+    }
+    s.colisores.push([-7.8, -6.1, z - 0.45, z + 0.45]);
+    s.bloco(new THREE.CylinderGeometry(0.5, 0.6, 0.5, 32), base, 7, 0.25, z);
+    s.bloco(new THREE.RingGeometry(0.14, 0.78, 56), new THREE.MeshPhysicalMaterial({ color: "#c8d0e0", metalness: 0.75, roughness: 0.18, iridescence: 1, iridescenceIOR: 1.8, side: THREE.DoubleSide }), 7, 1.35, z);
+    s.bloco(new THREE.TorusGeometry(0.78, 0.018, 8, 64), base, 7, 1.35, z);
+    s.bloco(new THREE.TorusGeometry(0.14, 0.03, 8, 32), base, 7, 1.35, z);
+    s.colisores.push([6.4, 7.6, z - 0.6, z + 0.6]);
+  },
+  /** Planeta com anéis e um portal vermelho. */
+  saturn(s, z) {
+    const pedra = fosco("#4b4e68", 0.5), vermelho = fosco("#c03028", 0.5), preto = fosco("#1c1c24");
+    s.bloco(new THREE.CylinderGeometry(0.3, 0.5, 0.6, 28), pedra, -7, 0.3, z);
+    s.bloco(new THREE.SphereGeometry(0.62, 36, 24), fosco("#e8b878", 0.6), -7, 1.6, z);
+    for (const [r, cor] of [[0.86, "#d8a868"], [1, "#a87c48"], [1.12, "#7a5a3a"]]) s.bloco(new THREE.TorusGeometry(r, 0.055, 6, 72).scale(1, 1, 0.3), fosco(cor), -7, 1.6, z, { rx: Math.PI / 2 - 0.3, rz: 0 });
+    s.colisores.push([-7.5, -6.5, z - 0.5, z + 0.5]);
+    for (const x of [6.35, 7.65]) {
+      s.bloco(new THREE.CylinderGeometry(0.1, 0.12, 2.1, 18), vermelho, x, 1.05, z);
+      s.bloco(new THREE.CylinderGeometry(0.15, 0.16, 0.2, 18), preto, x, 0.1, z);
+      s.colisores.push([x - 0.16, x + 0.16, z - 0.16, z + 0.16]);
+    }
+    s.bloco(caixa(1.62, 0.1, 0.13, 0.02), vermelho, 7, 1.72, z);
+    s.bloco(caixa(1.95, 0.14, 0.2, 0.03), vermelho, 7, 2.12, z);
+    s.bloco(caixa(2.1, 0.08, 0.26, 0.03), preto, 7, 2.23, z);
+  },
+  /** Trincheira com tambores e uma alavanca de fliperama gigante. */
+  neogeo(s, z) {
+    const saco = fosco("#c8a870", 0.95), sombra = fosco("#a88850", 0.95), tambor = fosco("#6a7a3a", 0.6), faixaCor = fosco("#f2c230");
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4 - (j > 2); i++) {
+      s.bloco(new THREE.SphereGeometry(0.27, 16, 10).scale(1, 0.48, 0.75), (i + j) % 2 ? saco : sombra, -7.7 + i * 0.44 + (j % 2) * 0.2, 0.13 + j * 0.22, z + 0.1);
+    }
+    s.bloco(new THREE.CylinderGeometry(0.3, 0.3, 0.9, 28), tambor, -6.1, 0.45, z - 0.05);
+    for (const y of [0.18, 0.72]) s.bloco(new THREE.TorusGeometry(0.3, 0.022, 8, 32), faixaCor, -6.1, y, z - 0.05, { rx: Math.PI / 2 });
+    s.colisores.push([-8, -5.75, z - 0.35, z + 0.35]);
+    s.bloco(caixa(1.5, 0.5, 0.9, 0.08), fosco("#1c1d24", 0.4), 7, 0.25, z);
+    s.bloco(new THREE.CylinderGeometry(0.07, 0.07, 1.2, 18), fosco("#c9ccd2", 0.3), 6.65, 1.05, z);
+    s.bloco(new THREE.SphereGeometry(0.3, 28, 20), fosco("#d63a2f", 0.25), 6.65, 1.8, z);
+    ["#d63a2f", "#f2c230", "#4fbf5a", "#3d8bff"].forEach((cor, i) => s.bloco(new THREE.CylinderGeometry(0.12, 0.12, 0.1, 24), fosco(cor, 0.35), 7.15 + (i % 2) * 0.32, 0.54, z - 0.15 + Math.floor(i / 2) * 0.32));
+    s.colisores.push([6.2, 7.8, z - 0.5, z + 0.5]);
   },
   /** Coqueiro e torre de castelo. */
   snes(s, z) {
@@ -357,10 +515,20 @@ const ENFEITES = {
 
 /** Tudo o que muda de uma sala para outra. */
 export const DECORACAO = {
-  nes: {
-    parede: "#3a4f9e", moldura: "#c8562a", fitas: ["#ff7a59", "#ffd23c"], sofa: "#a83a2a", ceu: "#dfe4ff", chao: "#3a2a2a",
-    luzes: ["#ff9a5c", "#5c94fc"], carpete: () => xadrez("#7a2a1e", "#8f3524"), enfeite: ENFEITES.nes,
-    jogos: [["MILHO PULADOR", "#5c94fc"], ["CASTELO DO SAL", "#e06a00"], ["PIPOCA INVADERS", "#00a86a"], ["PANELA 1985", "#b8408a"]],
+  ps1: {
+    parede: "#343a52", moldura: "#c3cad8", fitas: ["#6fd8ff", "#e0608a"], sofa: "#4a5170", ceu: "#dfe6f4", chao: "#22242f",
+    luzes: ["#6fd8ff", "#ff9ac0"], carpete: () => fliperama("#1c1f2e", ["#6f9be0", "#e0685f", "#d98ac0", "#4fb89a"]), enfeite: ENFEITES.ps1,
+    jogos: [["VELOCIDADE ZERO", "#3a2a78"], ["MANSÃO DO MILHO", "#28465a"], ["ILHA DOS CAIXOTES", "#e07a2a"], ["BALDE SECRETO", "#3a5a4a"]],
+  },
+  saturn: {
+    parede: "#33284a", moldura: "#ff7a59", fitas: ["#ff7a59", "#8a9cff"], sofa: "#8a3a3a", ceu: "#ffe4d8", chao: "#241c2e",
+    luzes: ["#ff9a5c", "#8a9cff"], carpete: () => fliperama("#181428", ["#ff7a59", "#8a9cff", "#ffd23c", "#e08aff"]), enfeite: ENFEITES.saturn,
+    jogos: [["ANÉIS DE SAL", "#c88f50"], ["LUTA NO DOJO", "#b02a2a"], ["SONHO DE PIPOCA", "#5a3ac0"], ["RALI DO MILHO", "#2f8a6a"]],
+  },
+  neogeo: {
+    parede: "#2c2a22", moldura: "#f2c230", fitas: ["#f2c230", "#ff4f6a"], sofa: "#6a2a30", ceu: "#fff0d0", chao: "#201c18",
+    luzes: ["#ffc85a", "#ff6a6a"], carpete: () => xadrez("#1c1a18", "#3a2426"), enfeite: ENFEITES.neogeo,
+    jogos: [["LATA EM GUERRA", "#94703e"], ["TORNEIO DO MILHO", "#b03a5a"], ["FÚRIA SALGADA", "#d6602a"], ["GOL NEO", "#2f9e48"]],
   },
   snes: {
     parede: "#4a3f7a", moldura: "#a98bff", fitas: ["#a98bff", "#ff8ac8"], sofa: "#6d5bb0", ceu: "#e6dcff", chao: "#2a2f3a",

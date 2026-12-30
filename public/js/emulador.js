@@ -2,15 +2,18 @@
 // som direto para quem está na sala; os outros mandam de volta só o estado dos seus controles.
 import { suavizarRecepcao } from "./adaptador.js";
 import { digitando } from "./controles.js";
-import { CORES_CONTROLES, LISTA, MAX_NOME_JOGO, MAX_ROM, SOLTO, consoleDaArea, controleDe, desempacotar, diferencas, empacotar, lerCartucho, novoConsole, novosConsoles } from "./consoles.js";
+import { biosGuardada, guardarBios, prepararJogo } from "./discos.js";
+import { CORES_CONTROLES, LISTA, MAX_NOME_JOGO, MAX_ROM, SOLTO, consoleDaArea, controleDe, desempacotar, diferencas, empacotar, lerCartucho, maisNova, novoConsole, novosConsoles } from "./consoles.js";
 import { FAMILIAS, familiaDe, lerGamepads, traduzir } from "./gamepad.js";
 import { TELAO, mesinhasDe } from "./lugares.js";
 import { ativarEstereo, comecarRapido } from "./malha.js";
 
 const $ = (id) => document.getElementById(id);
 const LARGURA = 640, ALTURA = 480;
-const PRAZO_LIGAR = 60_000;
-const UPLOAD = 16_000; // kbps divididos entre quem assiste
+const PRAZO_LIGAR = 120_000; // o núcleo do Neo Geo tem 8 MB para baixar
+const UPLOAD = 16_000; // kbps divididos entre quem recebe o jogo
+const REPETIR = 60; // ms: depois de uma mudança, o controle é repetido, para uma perda na rede não segurar o botão
+const LER_PAD = 5; // ms entre as leituras do controle físico, que não avisa quando muda
 
 /** Alavanca pelo teclado, nos consoles que têm alavanca. */
 const ANDAR = { KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] };
@@ -29,7 +32,9 @@ export function criarEmulador(ctx) {
   const envios = new Map(); // id -> { pc, canal }, só no dono
   let recebe = null; // { pc, canal, de }, em quem assiste
   let fila = Promise.resolve();
-  let enviado = SOLTO, enviadoEm = 0;
+  let enviado = SOLTO, enviadoEm = 0, mudouEm = 0, ordem = 0;
+  let leitor = null; // relógio que lê o controle físico
+  let atraso = null, leituraAnterior = null; // o que o medidor mostra
   let querControle = -1; // para retomar o mesmo controle depois de uma queda
   let vista = null;
   let meuId = null, retomar = null; // retomar: o que refazer quando o servidor soltar a minha conexão antiga
@@ -94,11 +99,16 @@ export function criarEmulador(ctx) {
   }
   addEventListener("resize", ajustarIframe);
 
-  async function carregar(arquivo) {
-    const erro = (texto) => ($("console-erro").textContent = texto);
+  const erro = (texto) => ($("console-erro").textContent = texto);
+
+  async function carregar(arquivos) {
     erro("");
-    if (!arquivo) return;
+    if (!arquivos.length) return;
     if (estado.dono && !souDono()) return erro(`${nomeDe(estado.dono)} já está com um jogo ligado.`);
+    return sala.bios ? carregarDisco(arquivos) : carregarCartucho(arquivos[0]);
+  }
+
+  async function carregarCartucho(arquivo) {
     if (arquivo.size > MAX_ROM) return erro("Esse arquivo é grande demais para ser um jogo de cartucho.");
     let dados;
     try {
@@ -109,7 +119,36 @@ export function criarEmulador(ctx) {
     const cartucho = lerCartucho(new Uint8Array(dados), sala, arquivo.name);
     if (cartucho?.outro) return erro(`Este é um jogo de ${cartucho.outro.imita}. Vá à sala ${cartucho.outro.nome} para jogar.`);
     if (!cartucho) return erro(`Isso não parece um jogo de ${sala.imita}. Use um arquivo ${sala.extensoes.map((e) => `.${e}`).join(", ")} (ou um .zip com ele dentro).`);
-    const jogo = arquivo.name.replace(/\.[^.]+$/, "").slice(0, MAX_NOME_JOGO);
+    await rodar(arquivo.name, (janela) => ({
+      rom: new janela.File([dados], cartucho.tipo === "zip" ? "jogo.zip" : `jogo.${cartucho.tipo}`), nome: cartucho.chave,
+    }));
+  }
+
+  /** CDs e pacotes: vários arquivos e, às vezes, a BIOS, que fica guardada para as próximas vezes. */
+  async function carregarDisco(arquivos) {
+    const daqui = sala, nucleo = $("console-nucleo").value;
+    let pronto;
+    try {
+      pronto = await prepararJogo(arquivos, daqui);
+    } catch {
+      return erro("Não consegui ler esses arquivos.");
+    }
+    if (pronto.bios) await guardarBios(daqui.id, pronto.bios);
+    const bios = pronto.bios ?? (await biosGuardada(daqui.id));
+    if (sala !== daqui) return;
+    pintarBios(!!bios);
+    if (pronto.erro) return erro(pronto.erro);
+    if (!pronto.principal) return erro("A BIOS ficou guardada neste navegador. Agora escolha o jogo.");
+    if (!bios && daqui.bios.exigida.includes(nucleo)) return erro(`Falta a BIOS do ${daqui.imita} (${daqui.bios.dica}). Selecione esse arquivo junto com o jogo; na próxima vez não precisa.`);
+    await rodar(pronto.nome, (janela) => ({
+      ...(pronto.zip ? { rom: new janela.File([pronto.arquivos[0].dados], "jogo.zip") } : { disco: pronto }),
+      nome: pronto.principal.replace(/\.[^.]+$/, ""),
+      bios: bios ? daqui.bios.arquivos.map((nome) => ({ nome, dados: bios })) : [],
+    }));
+  }
+
+  async function rodar(arquivo, montar) {
+    const jogo = arquivo.replace(/\.[^.]+$/, "").slice(0, MAX_NOME_JOGO);
     await desligarLocal();
     const meu = (local = { jogo, sala, estados: Array(sala.controles).fill(SOLTO), pronto: false });
     enviar("ligar", { jogo });
@@ -120,9 +159,8 @@ export function criarEmulador(ctx) {
       const janela = meu.iframe.contentWindow;
       meu.api = janela.consoleDaSala;
       meu.api.volume(ctx.volume());
-      const rom = new janela.File([dados], cartucho.tipo === "zip" ? "jogo.zip" : `jogo.${cartucho.tipo}`);
       const fluxo = await Promise.race([
-        meu.api.ligar({ rom, nome: cartucho.chave, nucleo: $("console-nucleo").value }),
+        meu.api.ligar({ ...montar(janela), nucleo: $("console-nucleo").value }),
         new Promise((_, falhar) => setTimeout(() => falhar(new Error("demorou demais")), PRAZO_LIGAR)),
       ]);
       if (local !== meu) return;
@@ -142,9 +180,18 @@ export function criarEmulador(ctx) {
       console.warn("O jogo não ligou", e);
       if (local !== meu) return;
       desligar();
-      erro("O jogo não ligou. Tente com outro arquivo" + (meu.sala.nucleos.length > 1 ? " ou com o outro emulador, em “Opções”." : "."));
+      erro(e.recusado ? motivo(meu.sala, e.faltam) : "O jogo não ligou. Tente com outro arquivo" + (meu.sala.nucleos.length > 1 ? " ou com o outro emulador, em “Opções”." : "."));
     }
     pintar();
+  }
+
+  /** O emulador abriu, mas recusou o jogo. `faltam` são os arquivos que ele procurou no pacote. */
+  function motivo(console, faltam) {
+    const daBios = faltam.filter((n) => /^(sp-|sp1|sm1|sfix|000-lo)/.test(n));
+    if (faltam.length && daBios.length === faltam.length) return `O ${console.bios.dica} está incompleto ou é de outra versão: falta ${faltam.slice(0, 3).join(", ")}.`;
+    if (faltam.length) return `Este pacote não serve para o emulador: falta ${faltam.slice(0, 3).join(", ")}. Ele precisa ser da versão do FinalBurn Neo.`;
+    if (console.pacote) return "O emulador não conhece este jogo. O .zip precisa ter o nome original do pacote, como mslug.zip.";
+    return `O emulador recusou este disco.${console.bios ? ` Selecione junto a BIOS (${console.bios.dica}) ou confira os arquivos.` : ""}`;
   }
 
   /** Para o jogo daqui. O progresso do cartucho fica guardado neste navegador. */
@@ -206,16 +253,20 @@ export function criarEmulador(ctx) {
     envios.set(id, envio);
     const pc = (envio.pc = new RTCPeerConnection({ iceServers: ctx.geloAgora(), bundlePolicy: "max-bundle" }));
     const valido = () => envios.get(id) === envio;
-    // Uma mensagem atrasada não serve mais: a próxima traz o controle inteiro.
-    const canal = pc.createDataChannel("controle", { ordered: true, maxRetransmits: 0 });
+    // Uma mensagem atrasada não serve mais: a próxima traz o controle inteiro. Sem ordem na rede,
+    // uma perda não segura as seguintes; as que chegam trocadas são descartadas aqui.
+    const canal = pc.createDataChannel("controle", { ordered: false, maxRetransmits: 0 });
     canal.binaryType = "arraybuffer";
     canal.onmessage = ({ data }) => {
       const n = controleDe(estado, id); // cada um só mexe no controle que segura
       const novo = n < 0 ? null : desempacotar(data);
-      if (novo) aplicar(n, novo);
+      if (!novo || !maisNova(novo.ordem, envio.ordem)) return;
+      envio.ordem = novo.ordem;
+      aplicar(n, novo);
     };
     for (const t of local.fluxo.getTracks()) {
-      const s = pc.addTrack(t, local.fluxo);
+      // Cada um no seu fluxo: juntos, o navegador atrasa a imagem para casar com o som.
+      const s = pc.addTrack(t, new MediaStream([t]));
       if (t.kind === "video") envio.video = s;
     }
     pc.onicecandidate = ({ candidate }) => candidate && valido() && sinalizar(id, { candidato: candidate.toJSON() });
@@ -239,12 +290,17 @@ export function criarEmulador(ctx) {
     }
   }
 
-  /** Jogo pede fluidez: se a rede apertar, cai a nitidez, não os quadros. */
-  async function limitar({ video: s }) {
+  /** Jogo pede fluidez: se a rede apertar, cai a nitidez, não os quadros. Quem joga tem prioridade. */
+  async function limitar(envio) {
+    const s = envio.video;
     const p = s?.getParameters();
     if (!p?.encodings?.length) return;
-    const kbps = Math.min(3500, UPLOAD / envios.size);
-    const fps = envios.size > 4 ? 30 : 60;
+    const joga = (id) => controleDe(estado, id) >= 0;
+    const jogando = [...envios.keys()].filter(joga).length;
+    const parte = UPLOAD / (envios.size + jogando); // quem joga leva duas partes
+    const ativo = [...envios].some(([id, e]) => e === envio && joga(id));
+    const kbps = Math.round(ativo ? Math.min(3500, parte * 2) : Math.min(2000, parte));
+    const fps = ativo ? 60 : 30;
     if (p.encodings[0].maxBitrate === kbps * 1000 && p.encodings[0].maxFramerate === fps) return;
     Object.assign(p.encodings[0], { maxBitrate: kbps * 1000, maxFramerate: fps });
     p.degradationPreference = "maintain-framerate";
@@ -276,17 +332,18 @@ export function criarEmulador(ctx) {
     if (descricao?.type === "offer") {
       recebe?.pc.close();
       const pc = new RTCPeerConnection({ iceServers: ctx.geloAgora(), bundlePolicy: "max-bundle" });
-      const r = (recebe = { pc, de });
+      const r = (recebe = { pc, de, fluxo: new MediaStream() });
       pc.onicecandidate = ({ candidate }) => candidate && recebe === r && sinalizar(de, { candidato: candidate.toJSON() });
       pc.ondatachannel = ({ channel }) => {
         r.canal = channel;
         channel.onopen = () => (enviadoEm = 0);
       };
-      pc.ontrack = ({ receiver, streams }) => {
+      pc.ontrack = ({ receiver, track }) => {
         suavizarRecepcao(receiver, 0); // sem folga: aqui o atraso incomoda mais que uma falha
-        if (recebe === r) definirImagem(streams[0]);
+        r.fluxo.addTrack(track);
       };
       await pc.setRemoteDescription({ type: "offer", sdp: ativarEstereo(descricao.sdp) });
+      if (recebe === r) definirImagem(r.fluxo);
       const resposta = await pc.createAnswer();
       await pc.setLocalDescription({ type: "answer", sdp: ativarEstereo(resposta.sdp) });
       if (recebe === r) sinalizar(de, { descricao: pc.localDescription.toJSON() });
@@ -337,12 +394,67 @@ export function criarEmulador(ctx) {
     if (local) {
       if (mudou) aplicar(n, novo);
       enviado = novo;
-    } else if (recebe?.canal?.readyState === "open" && (mudou || agora - enviadoEm > 100)) {
-      recebe.canal.send(empacotar(novo));
+    } else if (recebe?.canal?.readyState === "open" && (mudou || agora - mudouEm < REPETIR || agora - enviadoEm > 100)) {
+      recebe.canal.send(empacotar(novo, ++ordem));
       enviado = novo;
       enviadoEm = agora;
+      if (mudou) mudouEm = agora;
     }
   }
+
+  /** Entre um quadro e outro da sala, o controle físico continua sendo lido. */
+  function vigiarPad() {
+    const precisa = meuControle() >= 0 && lerGamepads().length > 0;
+    if (precisa === !!leitor) return;
+    if (!precisa) leitor = clearInterval(leitor);
+    else leitor = setInterval(() => mandarControle(performance.now()), LER_PAD);
+  }
+
+  // ---------- medidor de atraso ----------
+
+  /** Quadros por segundo do jogo, em quem o roda. */
+  function medirJogo() {
+    const quadros = local.api.emu?.gameManager?.functions.getFrameNum?.(), em = performance.now();
+    const antes = leituraAnterior;
+    leituraAnterior = { de: local, quadros, em };
+    if (antes?.de !== local || !(quadros >= antes.quadros)) return null;
+    return { quadros: Math.round(((quadros - antes.quadros) * 1000) / (em - antes.em)) };
+  }
+
+  /** Atraso que a distância acrescenta, em quem recebe: ida e volta na rede mais o preparo da imagem. */
+  async function medirRecepcao() {
+    const r = recebe, lista = [...(await r.pc.getStats()).values()];
+    const v = lista.find((s) => s.type === "inbound-rtp" && s.kind === "video");
+    const via = lista.find((s) => s.type === "transport")?.selectedCandidatePairId;
+    const par = lista.find((s) => (via ? s.id === via : s.type === "candidate-pair" && s.nominated && s.state === "succeeded"));
+    if (!v || par?.currentRoundTripTime === undefined || recebe !== r) return null;
+    const agora = v.totalProcessingDelay === undefined ? [v.jitterBufferDelay, v.jitterBufferEmittedCount] : [v.totalProcessingDelay, v.framesDecoded];
+    const antes = leituraAnterior;
+    leituraAnterior = { de: r, agora };
+    if (antes?.de !== r || !(agora[1] > antes.agora[1])) return null;
+    const rede = Math.round(par.currentRoundTripTime * 1000);
+    const imagem = Math.round(((agora[0] - antes.agora[0]) * 1000) / (agora[1] - antes.agora[1]) + 1000 / 60); // e um quadro até ela ser enviada
+    return { rede, imagem, total: rede + imagem };
+  }
+
+  async function medirAtraso() {
+    const mede = meuControle() >= 0 && estado.pronto && (local?.pronto || recebe);
+    atraso = mede ? await (local ? medirJogo() : medirRecepcao()) : null;
+    const p = $("console-atraso");
+    p.hidden = !mede;
+    if (!mede) return;
+    let texto = "Medindo o atraso…", ruim = false;
+    if (atraso?.total !== undefined) {
+      ruim = atraso.total > 120;
+      texto = `Atraso: ${atraso.total} ms${!ruim ? "" : atraso.rede > atraso.imagem ? " · a rede está lenta" : " · rede instável ou computador lento"}`;
+    } else if (atraso) {
+      ruim = atraso.quadros < 45; // jogos europeus rodam a 50
+      texto = ruim ? `O jogo está lento neste computador (${atraso.quadros} quadros/s). Tente a tela cheia.` : `O jogo roda aqui, sem atraso de rede (${atraso.quadros} quadros/s)`;
+    }
+    p.textContent = texto;
+    p.classList.toggle("ruim", ruim);
+  }
+  setInterval(() => medirAtraso().catch(() => {}), 1000);
 
   const daVez = (e) => meuControle() >= 0 && (e.code in sala.teclas || (sala.analogico && e.code in ANDAR)) && !e.ctrlKey && !e.metaKey && !e.altKey
     && !digitando(e.target) && !document.querySelector("dialog[open]");
@@ -351,10 +463,14 @@ export function criarEmulador(ctx) {
     if (!daVez(e)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
+    if (e.repeat) return;
     teclas.add(e.code);
+    mandarControle(performance.now()); // na hora, sem esperar o próximo quadro da sala
   }, true);
   addEventListener("keyup", (e) => {
-    if (teclas.delete(e.code)) e.preventDefault();
+    if (!teclas.delete(e.code)) return;
+    e.preventDefault();
+    mandarControle(performance.now());
   }, true);
   addEventListener("blur", () => {
     teclas.clear();
@@ -395,37 +511,14 @@ export function criarEmulador(ctx) {
     $("console-dica").textContent = partes.join(" · ");
   }
 
-  /** Menu de salas: quem está em cada uma, controles em uso e o jogo ligado. */
-  function pintarSalas() {
-    if (!$("d-salas").open) return;
-    const foco = document.activeElement?.dataset?.sala;
-    $("salas").replaceChildren(...LISTA.map((c) => {
-      const { dono, jogo, controles } = consoles[c.id];
-      const dentro = [...pessoas.values()].filter((p) => p.avatar.dados.area === c.area).length + (eu.area === c.area);
-      const usados = controles.filter(Boolean).length;
-      const b = document.createElement("button");
-      b.type = "button";
-      b.dataset.sala = c.id;
-      b.style.setProperty("--sala", c.cor);
-      b.disabled = eu.area === c.area;
-      const linha = (tag, textContent) => Object.assign(document.createElement(tag), { textContent });
-      b.append(linha("b", c.nome), linha("small", c.imita),
-        linha("strong", b.disabled ? `Você está aqui · ${dentro} ${dentro === 1 ? "pessoa" : "pessoas"}` : dentro ? `${dentro} ${dentro === 1 ? "pessoa" : "pessoas"} na sala` : "Vazia"),
-        linha("span", `${usados} de ${controles.length} controles em uso`),
-        linha("span", dono ? `Jogando ${jogo}` : "Nenhum jogo ligado"));
-      b.onclick = () => ctx.irPara(c.area);
-      return b;
-    }));
-    if (foco) $("salas").querySelector(`[data-sala="${foco}"]`)?.focus();
-    $("salas-saguao").hidden = !naSala();
-  }
-  function abrirSalas() {
-    ctx.controles.soltar();
-    $("d-salas").showModal();
-    pintarSalas();
-    $("salas").querySelector("button:not(:disabled)")?.focus();
-  }
-  $("salas-saguao").onclick = () => ctx.irPara("saguao");
+  /** Os cartões do menu de salas: controles em uso e o jogo ligado em cada console. */
+  const salas = () => LISTA.map((c) => {
+    const { dono, jogo, controles } = consoles[c.id];
+    return {
+      area: c.area, nome: c.nome, cor: c.cor, resumo: c.imita,
+      linhas: [`${controles.filter(Boolean).length} de ${controles.length} controles em uso`, dono ? `Jogando ${jogo}` : "Nenhum jogo ligado"],
+    };
+  });
 
   function pintar() {
     if (!sala) {
@@ -468,10 +561,28 @@ export function criarEmulador(ctx) {
   /** Ao entrar em uma sala, a janela do console passa a falar dele. */
   function vestirJanela() {
     $("console-nome").textContent = sala.nome;
-    $("console-rom").accept = [...sala.extensoes, "zip"].map((e) => `.${e}`).join(",");
-    $("console-formatos").textContent = `Jogos de ${sala.imita}: ${sala.extensoes.map((e) => `.${e}`).join(", ")} ou .zip.`;
+    const tipos = [...new Set([...sala.extensoes, "zip"])].map((e) => `.${e}`);
+    $("console-rom").accept = tipos.join(",");
+    $("console-rom").multiple = !!sala.bios;
+    $("console-formatos").textContent = `Jogos de ${sala.imita}: ${tipos.join(", ").replace(/, ([^,]+)$/, " ou $1")}.`
+      + (sala.disco ? " Se o disco tiver .cue e .bin, selecione todos de uma vez." : sala.pacote ? " Use o .zip como ele é, sem extrair e sem mudar o nome." : "");
+    pintarBios(false);
+    if (sala.bios) {
+      const daqui = sala;
+      biosGuardada(sala.id).then((b) => sala === daqui && pintarBios(!!b));
+    }
     $("console-nucleo").replaceChildren(...sala.nucleos.map(([valor, nome]) => new Option(nome, valor)));
     $("console-opcoes").hidden = sala.nucleos.length < 2;
+  }
+
+  /** O que a pessoa precisa saber sobre a BIOS do console desta sala. */
+  function pintarBios(guardada) {
+    const p = $("console-bios"), { bios, nucleos, imita } = sala;
+    p.hidden = !bios;
+    if (!bios) return;
+    p.textContent = guardada ? `A BIOS do ${imita} está guardada neste navegador.`
+      : bios.exigida.length === nucleos.length ? `O ${imita} só liga com a BIOS dele (${bios.dica}). Na primeira vez, selecione esse arquivo junto com o jogo.`
+        : `Se um jogo não abrir, selecione junto a BIOS do ${imita} (${bios.dica}).`;
   }
 
   function abrir() {
@@ -481,9 +592,9 @@ export function criarEmulador(ctx) {
   }
   $("console-escolher").onclick = () => $("console-rom").click();
   $("console-rom").onchange = (e) => {
-    const [arquivo] = e.target.files;
+    const arquivos = [...e.target.files];
     e.target.value = ""; // permite escolher o mesmo arquivo de novo
-    carregar(arquivo);
+    carregar(arquivos);
   };
   $("console-reiniciar").onclick = () => {
     local?.api?.reiniciar();
@@ -530,10 +641,10 @@ export function criarEmulador(ctx) {
   }
 
   return {
-    carregar, abrir, abrirSalas, pegar, largar, desligar, podeJogar, tocar, aoMontar, receberSinal,
+    carregar, abrir, salas, pegar, largar, desligar, podeJogar, tocar, aoMontar, receberSinal,
     /** Lista de pessoas ou nomes mudou: refaz conexões e placas. */
     aoMudarGente() {
-      pintarSalas();
+      ctx.pintarSalas();
       sincronizarEnvios();
       if (naSala()) {
         pintar();
@@ -543,7 +654,7 @@ export function criarEmulador(ctx) {
     mensagem({ id, console: c }) {
       consoles[id] = c;
       if (id === sala?.id) aoMudarEstado(c);
-      pintarSalas();
+      ctx.pintarSalas();
     },
     ocupado({ nome }) {
       desligarLocal();
@@ -591,7 +702,10 @@ export function criarEmulador(ctx) {
       video.volume = ctx.volume();
       local?.api?.volume(ctx.volume());
     },
-    atualizar: () => mandarControle(performance.now()),
+    atualizar() {
+      vigiarPad();
+      mandarControle(performance.now());
+    },
     /** Jogando, a câmera se aproxima do telão. */
     filmar(camera, dt) {
       const metade = Math.tan((camera.fov * Math.PI) / 360);
@@ -611,5 +725,6 @@ export function criarEmulador(ctx) {
     get local() { return local; },
     get recebe() { return recebe; },
     get envios() { return envios; },
+    get atraso() { return atraso; },
   };
 }

@@ -2,8 +2,8 @@ import { alturaPulo, DURACAO_PULO } from "./comum.js";
 // Ponto de partida: junta cena, rede, WebRTC, som e interface.
 import * as THREE from "three";
 import { QUALIDADES, tetoPorPessoa } from "./adaptador.js";
-import { criarComida, criarGaiola } from "./extras.js";
-import { ACESSORIOS, COMIDAS, PERSONAGENS, DORMIR, EMOTES, FECHOU, REACOES, REGEX_SALA, normalizarSala } from "./comum.js";
+import { criarComida, criarGaiola, mostrarResto } from "./extras.js";
+import { ACESSORIOS, COMIDAS, DORMIR, EMOTES, FECHOU, REACOES, REGEX_SALA, normalizarSala } from "./comum.js";
 import { Avatar, criarBalde, criarCopo, criarMarcador } from "./avatar.js";
 import { lista as listaVrm } from "./vrm.js";
 import { criarCenario } from "./cenarios/index.js";
@@ -23,28 +23,41 @@ import { criarArremesso } from "./arremesso3d.js";
 import { criarQuadra } from "./quadra.js";
 import { MODALIDADES } from "./bolas.js";
 import { criarEmulador } from "./emulador.js";
+import { criarEditor } from "./editor.js";
+import { limparVisual, visualDoEstilo } from "./visual.js";
+import { criarProvador } from "./provador.js";
+import { criarSalas } from "./salas.js";
 import { criarLan } from "./lan.js";
 import { TEXTO_PC } from "./lanhouse.js";
+import { criarLocadora } from "./locadora.js";
 import { CORES_DOS_DRINKS } from "./cenarios/bartender.js";
 import { CARRO_PADRAO, CORES_KART, ENFEITES, MODELOS, PISTAS, limparCarro } from "./kart.js";
-import { AREAS, LUGARES, MAPAS, TIMES, areaValida } from "./lugares.js";
+import { LISTA } from "./consoles.js";
+import { AREAS, ESPORTES, LUGARES, MAPAS, TIMES, areaValida } from "./lugares.js";
 
 const $ = (id) => document.getElementById(id);
 const CORES = ["#e8b04a", "#e2574c", "#ef8fb0", "#9a6bd6", "#4f8de0", "#3fb8a5", "#79b752", "#d9d2c4"];
 const ALTURA_OLHOS = 1.5;
+/** Gráficos simples para todos, sem opção nos Ajustes: roda bem mesmo em quem não configura nada. Os níveis "medio" e "alto" continuam prontos. */
+const GRAFICO = "baixo";
+const TOQUE = matchMedia("(pointer: coarse)").matches;
 const corpo = document.body.classList;
 const assistindo = () => corpo.contains("assistindo");
 
 // ---------- preferências ----------
 
 const prefs = {
-  nome: "", cor: CORES[Math.floor(Math.random() * CORES.length)], acess: 0, estilo: Math.floor(Math.random() * PERSONAGENS.length), modelo: "",
+  nome: "", cor: CORES[Math.floor(Math.random() * CORES.length)], acess: 0, modelo: "",
   medidor: false, volFilme: 0.9, volVoz: 1, ptt: false, sens: 1, qualidade: "auto", comMic: true, tema: TEMA_PADRAO,
-  grafico: matchMedia("(pointer: coarse)").matches ? "medio" : "alto",
 };
 try {
   Object.assign(prefs, JSON.parse(localStorage.getItem("cine-pipoca")));
 } catch { /* armazenamento bloqueado ou inválido */ }
+// Quem já tinha um dos cinco personagens antigos começa com ele, agora em partes.
+prefs.visual = limparVisual(prefs.visual ?? visualDoEstilo(prefs.estilo ?? Math.floor(Math.random() * 5)));
+delete prefs.estilo;
+delete prefs.grafico; // já foi uma escolha
+if (!ACESSORIOS[prefs.acess]) prefs.acess = 0;
 if (!QUALIDADES[prefs.qualidade]) prefs.qualidade = "auto";
 prefs.teclas = carregar(prefs.teclas);
 if (!temaValido(prefs.tema)) prefs.tema = TEMA_PADRAO;
@@ -58,7 +71,7 @@ function salvar() {
 // ---------- cena ----------
 
 const canvas = $("cena");
-const render = new THREE.WebGLRenderer({ canvas, antialias: prefs.grafico !== "baixo", powerPreference: "high-performance" });
+const render = new THREE.WebGLRenderer({ canvas, antialias: GRAFICO !== "baixo", powerPreference: "high-performance" });
 render.toneMapping = THREE.ACESFilmicToneMapping;
 render.toneMappingExposure = 1.05;
 const cena = new THREE.Scene();
@@ -83,7 +96,7 @@ camera.add(baldeNaMao);
 
 let escalaAuto = 1; // cai sozinha quando a placa não acompanha
 function redimensionar() {
-  const teto = { alto: 2, medio: 1.25, baixo: 0.8 }[prefs.grafico] ?? 1.25;
+  const teto = { alto: 2, medio: 1.25, baixo: TOQUE ? 1.25 : 1 }[GRAFICO];
   render.setPixelRatio(Math.min(devicePixelRatio, teto) * escalaAuto);
   render.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
@@ -99,7 +112,7 @@ async function carregarTema(id) {
   if (mundo.id === id) return;
   mundo.id = id;
   mundo.tema = LUGARES[id]; // posições e poltronas já valem para o novo ambiente
-  const novo = await criarCenario(cena, id, { leve: prefs.grafico === "baixo" });
+  const novo = await criarCenario(cena, id, { leve: GRAFICO === "baixo" });
   if (mundo.id !== id) return novo.remover(); // outra troca chegou no meio do caminho
   novo.definirMapa?.(mapaDaArena);
   novo.mostrar?.(prefs.carro, prefs.cor);
@@ -111,6 +124,7 @@ async function carregarTema(id) {
   if (fluxoAtual) novo.exibirVideo(video);
   emulador.aoMontar();
   lan.aoMontar();
+  locadora.aoMontar();
   for (const p of pessoas.values()) if (aqui(p.avatar.dados)) reposicionar(p.avatar);
 }
 
@@ -125,7 +139,7 @@ function reposicionar(a) {
 
 const eu = { ag: 0,
   id: null, dentro: false, pos: { x: 0, z: 0 }, y: ALTURA_OLHOS, nadando: false,
-  area: "cinema", time: null, fora: false, assento: -1, emote: -1, emoteYaw: 0, silenciado: false, falandoPtt: false, pipoca: false, comida: -1, mordida: null, castigoAte: 0, passo: 0,
+  area: "cinema", time: null, fora: false, assento: -1, emote: -1, emoteYaw: 0, silenciado: false, falandoPtt: false, pipoca: false, comida: -1, resta: 0, mordida: null, castigoAte: 0, passo: 0,
 };
 const pessoas = new Map(); // id -> { avatar, situacao, item }
 let palco = { id: null, aoVivo: false };
@@ -310,7 +324,7 @@ const receber = {
     corrida.encerrar();
     if (!voltando) {
       abrirSala();
-      if (areaDoConvite === "emuladores") emulador.abrirSalas(); // a área é um menu, não um lugar
+      if (salas.tem(areaDoConvite)) salas.abrir(areaDoConvite); // a área é um menu, não um lugar
     }
     else {
       avisar("Conexão restabelecida.");
@@ -528,8 +542,10 @@ const receber = {
     som.efeito("saiu");
     avisar(`O lanterninha levou ${a.dados.nome} para o castigo.`, 6000);
   },
-  estado({ id, mudo, pipoca, comida }) {
-    pessoas.get(id)?.avatar.definirEstado({ mudo, pipoca, comida });
+  estado({ id, mudo, pipoca, comida, resta }) {
+    const a = pessoas.get(id)?.avatar;
+    if (a && comida !== a.servido && aqui(a.dados)) atenderNaBarraca(comida, ...a.dados.p);
+    a?.definirEstado({ mudo, pipoca, comida, resta });
     pintarPessoa(id);
   },
   chat({ id, texto }) {
@@ -551,6 +567,7 @@ const receber = {
       const origem = camera.position.clone();
       origem.y -= 0.25;
       mundo.cenario?.jogarPipoca(origem, controles.yaw, controles.pitch);
+      gastarComida();
     }
     som.efeito("pipoca");
   },
@@ -1056,7 +1073,7 @@ async function alternarMicrofone() {
 let ultimoEstado = "";
 function enviarEstado() {
   if (!eu.id) return;
-  const estado = { t: "estado", mudo: !som.microfone || eu.silenciado || castigado(), comida: eu.comida };
+  const estado = { t: "estado", mudo: !som.microfone || eu.silenciado || castigado(), comida: eu.comida, ...(eu.comida >= 0 && { resta: eu.resta }) };
   const chave = eu.id + JSON.stringify(estado);
   if (chave === ultimoEstado) return;
   ultimoEstado = chave;
@@ -1087,35 +1104,77 @@ function chegar([x, z]) {
   camera.position.set(x, eu.y, z);
 }
 
-// ---------- lanchonete ----------
+// ---------- barraca de pipoca ----------
+
+function pintarBotoesDeComida() {
+  const tem = eu.comida >= 0, pipoca = eu.comida === 0;
+  $("b-pipoca").hidden = $("b-lixo").hidden = !tem;
+  $("b-comer").hidden = !pipoca;
+  $("b-pipoca").lastElementChild.textContent = pipoca ? `Jogar pipoca (${eu.resta})` : `Comer (${eu.resta})`;
+}
 
 function servirComida(n) {
-  if (n === eu.comida) return;
+  if (n === eu.comida && (n < 0 || eu.resta === COMIDAS[n].porcoes)) return;
   eu.comida = n;
+  eu.resta = COMIDAS[n]?.porcoes ?? 0;
   eu.pipoca = n === 0;
   eu.mordida = null;
   baldeNaMao.clear();
   if (n >= 0) baldeNaMao.add(criarComida(n, criarBalde));
-  baldeNaMao.visible = n >= 0;
-  $("b-pipoca").hidden = n < 0;
-  $("b-pipoca").lastElementChild.textContent = n === 0 ? "Jogar pipoca" : "Comer";
+  baldeNaMao.visible = n >= 0 && !meuBoneco;
+  meuBoneco?.servir(n);
+  pintarBotoesDeComida();
   enviarEstado();
 }
+
+/** Uma mordida ou um punhado a menos; no último, a comida some da mão. */
+function gastarComida() {
+  if (eu.comida < 0) return;
+  if (eu.resta <= 1) {
+    const { nome } = COMIDAS[eu.comida];
+    servirComida(-1);
+    return avisar(`Acabou: ${nome.toLowerCase()}. A barraca fica na porta do cinema, no saguão.`);
+  }
+  eu.resta--;
+  mostrarResto(baldeNaMao.children[0], eu.comida, eu.resta);
+  meuBoneco?.servir(eu.comida, eu.resta);
+  pintarBotoesDeComida();
+  enviarEstado();
+}
+
+function morder() {
+  if (castigado() || eu.comida < 0 || eu.mordida !== null) return;
+  eu.mordida = 0;
+  meuBoneco?.comer();
+  rede.enviar({ t: "comer" });
+  som.efeito("pipoca");
+}
+
+function jogarFora() {
+  if (castigado() || eu.comida < 0) return;
+  avisar(`${COMIDAS[eu.comida].nome} no lixo.`);
+  servirComida(-1);
+}
+
+/** No saguão, a vendedora entrega o pedido de quem acabou de pegar algo. */
+const atenderNaBarraca = (n, x, z) => n >= 0 && mundo.cenario?.barraca?.atender(n, x, z);
 
 COMIDAS.forEach(({ nome, icone }, n) => {
   const b = Object.assign(document.createElement("button"), { type: "button", textContent: `${icone} ${nome}` });
   b.onclick = () => {
     $("d-comida").close();
     servirComida(n);
-    if (n === 0) avisar(controles.toque ? "Pipoca quentinha!" : `Pipoca quentinha! Aperte ${rotulo("KeyP")} para jogar.`);
-    else avisar(`${nome} na mão!${controles.toque ? "" : ` Aperte ${rotulo("KeyP")} para comer.`}`);
+    atenderNaBarraca(n, eu.pos.x, eu.pos.z);
+    if (controles.toque) avisar(n === 0 ? "Pipoca quentinha!" : `${nome} na mão!`);
+    else if (n === 0) avisar(`Pipoca quentinha! ${rotulo("KeyP")} joga nos outros e ${rotulo("KeyX")} come.`);
+    else avisar(`${nome} na mão! Aperte ${rotulo("KeyP")} para comer.`);
     som.efeito("pipoca");
   };
   $("comidas").append(b);
 });
 $("largar-comida").onclick = () => {
   $("d-comida").close();
-  servirComida(-1);
+  jogarFora();
 };
 
 // ---------- castigo ----------
@@ -1173,12 +1232,14 @@ function acaoDisponivel() {
   if (eu.time !== null) return null; // em partida, nada de sentar ou sair pela porta
   const saida = portas.find((p) => dist(p) < p.alcance);
   if (saida) return { texto: saida.texto, fazer: () => irPara(saida.destino) };
-  const mesa = mesas.find((m) => dist(m) < m.alcance && emulador.livre(m));
+  const aoAlcance = mesas.filter((m) => dist(m) < m.alcance && emulador.livre(m));
+  // As estantes da locadora ficam lado a lado: vale a mais próxima.
+  const mesa = aoAlcance[0]?.jogo === "estante" ? aoAlcance.reduce((a, b) => (dist(b) < dist(a) ? b : a)) : aoAlcance[0];
   if (computador && dist(computador) < computador.alcance) {
     return { texto: palco.id === eu.id && telaLocal ? "Parar transmissão" : "Usar o computador", fazer: () => abrirJanela("d-computador") };
   }
   if (petisco && dist(petisco) < petisco.alcance) {
-    return { texto: "Abrir a lanchonete", fazer: () => abrirJanela("d-comida") };
+    return { texto: "Pedir na barraca", fazer: () => abrirJanela("d-comida") };
   }
   if (brinquedo && !brinquedo.noAssento && dist(brinquedo) < brinquedo.alcance) return { texto: brinquedo.texto, fazer: brincar };
   const ocupados = new Set([...pessoas.values()].filter((p) => aqui(p.avatar.dados)).map((p) => p.avatar.dados.assento));
@@ -1205,11 +1266,7 @@ const brincar = () => rede.enviar({ t: "brinquedo" });
 function jogar() {
   if (castigado()) return;
   if (eu.comida === 0) return rede.enviar({ t: "pipoca" });
-  if (eu.comida < 0 || eu.mordida !== null) return;
-  eu.mordida = 0;
-  meuBoneco?.comer();
-  rede.enviar({ t: "comer" });
-  som.efeito("pipoca");
+  morder();
 }
 
 function assistir(ligar) {
@@ -1255,7 +1312,7 @@ const jogos = criarJogos({
 
 function irPara(area) {
   if (area === eu.area || eu.time !== null || eu.fora) return;
-  if (area === "emuladores") return emulador.abrirSalas();
+  if (salas.tem(area)) return salas.abrir(area);
   if (assistindo()) assistir(false);
   rede.enviar({ t: "area", a: area });
 }
@@ -1264,7 +1321,7 @@ const fecharJanelas = () => document.querySelectorAll("dialog[open]").forEach((d
 
 const corrida = criarCorrida({
   eu, cena, camera, controles, som, avisar, render,
-  grafico: () => prefs.grafico,
+  grafico: () => GRAFICO,
   enviar: (m) => rede.enviar(m),
   nomeDe: (id) => pessoas.get(id)?.avatar.dados.nome,
   corDe: (id) => (id === eu.id ? prefs.cor : pessoas.get(id)?.avatar.dados.cor ?? "#e8b04a"),
@@ -1313,7 +1370,15 @@ for (const [campo, rotulos] of [["cor", CORES_KART], ["cor2", CORES_KART], ["rod
   });
 }
 
+const salas = criarSalas({
+  eu, pessoas, controles, irPara,
+  grupos: {
+    emuladores: { titulo: "Em qual sala você quer entrar?", salas: () => emulador.salas() },
+    esportes: { titulo: "Qual esporte você quer jogar?", salas: () => ESPORTES },
+  },
+});
 const emulador = criarEmulador({
+  pintarSalas: () => salas.pintar(),
   eu, pessoas, mundo, controles, som, avisar,
   irPara,
   enviar: (m) => rede.enviar(m),
@@ -1332,6 +1397,7 @@ const lan = criarLan({
   geloAgora: () => listaDeGelo,
   volume: () => prefs.volFilme,
 });
+const locadora = criarLocadora({ mundo });
 const mesaAberta = () => lan.naTela || emulador.jogando || jogos.sinuca3d.aberta || jogos.domino3d.aberta || jogos.toto3d.aberta || arremesso.aberta;
 const arremesso = criarArremesso({
   eu, mundo, cena, som,
@@ -1371,6 +1437,8 @@ function abrirJogo(jogo, n) {
     return arremesso.abrir(jogo);
   }
   if (jogo === "garagem") return $("d-kart").showModal();
+  if (jogo === "estante") return locadora.abrir(n);
+  if (jogo === "acervo") return locadora.abrirPainel();
   if (jogo === "sinuca") {
     pararEmote();
     controles.travado = true;
@@ -1597,7 +1665,7 @@ function sairDeCampo([x, z], time) {
   encerrarEmote();
   destinoDaSaida = { x, z };
   meuBoneco = new Avatar(cena, {
-    id: eu.id, nome: prefs.nome, cor: prefs.cor, acess: prefs.acess, estilo: prefs.estilo, modelo: prefs.modelo, mudo: eu.silenciado, pipoca: false,
+    id: eu.id, nome: prefs.nome, cor: prefs.cor, acess: prefs.acess, visual: prefs.visual, modelo: prefs.modelo, mudo: eu.silenciado, pipoca: false,
     p: [eu.pos.x, eu.pos.z], r: [controles.yaw, 0], assento: -1, area: eu.area, fora: true,
   }, mundo);
   meuBoneco.armar(time);
@@ -1652,7 +1720,7 @@ function fazerEmote(e) {
     // A câmera dá a volta para mostrar o boneco de frente.
     Object.assign(controles, { yaw: controles.yaw + Math.PI, pitch: -0.2 });
     meuBoneco = new Avatar(cena, {
-      id: eu.id, nome: prefs.nome, cor: prefs.cor, acess: prefs.acess, estilo: prefs.estilo, modelo: prefs.modelo, mudo: eu.silenciado, pipoca: eu.pipoca, comida: eu.comida,
+      id: eu.id, nome: prefs.nome, cor: prefs.cor, acess: prefs.acess, visual: prefs.visual, modelo: prefs.modelo, mudo: eu.silenciado, pipoca: eu.pipoca, comida: eu.comida, resta: eu.resta,
       p: [eu.pos.x, eu.pos.z], r: [eu.emoteYaw, 0], assento: -1, area: eu.area,
     }, mundo);
     baldeNaMao.visible = false;
@@ -1741,7 +1809,10 @@ function aoTecla(codigo, evento) {
     case "KeyQ": if (eu.area === "arena") paintball.escolher((paintball.arma + 1) % ARMAS.length); break;
     case "KeyU": pedirDrink(); break;
     case "KeyJ": if (eu.area === "kart") abrirJogo("garagem"); break;
-    case "KeyX": atirar(); quadra.agir(); break;
+    case "KeyX":
+      if (eu.comida === 0 && !["arena", "quadra"].includes(eu.area)) morder();
+      else (atirar(), quadra.agir());
+      break;
     case "KeyZ": fazerEmote(DORMIR); break;
     case "KeyH": alternarTelaLimpa(); break;
     case "Space":
@@ -1749,6 +1820,7 @@ function aoTecla(codigo, evento) {
       break;
     case "KeyF": assistir(!assistindo()); break;
     case "KeyP": jogar(); break;
+    case "Backspace": jogarFora(); break;
     case "KeyO": abrirJanela("d-ajustes"); break;
     case "KeyR":
       if (eu.area === "arena") paintball.recarregar();
@@ -1824,6 +1896,8 @@ EMOTES.forEach((nome, i) => {
   $("emotes").append(b);
 });
 $("b-pipoca").onclick = jogar;
+$("b-comer").onclick = morder;
+$("b-lixo").onclick = jogarFora;
 $("ver-cheia").onclick = () => assistir(true);
 $("b-cheia").onclick = () => assistir(!assistindo());
 $("b-medidor").onclick = alternarMedidor;
@@ -1962,10 +2036,6 @@ ligarAjuste("v-filme", "volFilme", (v) => {
 ligarAjuste("v-voz", "volVoz", (v) => som.definirVolumeVoz(v));
 ligarAjuste("ptt", "ptt", aplicarMicrofone);
 ligarAjuste("sens", "sens", (v) => (controles.sensibilidade = v));
-ligarAjuste("grafico", "grafico", () => {
-  escalaAuto = 1;
-  redimensionar();
-});
 $("sair").onclick = () => {
   rede.encerrar();
   location.href = `/?sala=${encodeURIComponent(rede.sala)}`;
@@ -2003,52 +2073,13 @@ cartoes($("ambientes"), prefs.tema, (id) => {
 });
 carregarTema(prefs.tema);
 
-function opcoes(caixa, lista, chave, montar) {
-  lista.forEach((valor, i) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    const v = montar(b, valor, i);
-    b.setAttribute("aria-pressed", String(prefs[chave] === v));
-    b.onclick = () => {
-      prefs[chave] = v;
-      for (const x of caixa.children) x.setAttribute("aria-pressed", String(x === b));
-    };
-    caixa.append(b);
-  });
-}
-const NOMES_CORES = ["Âmbar", "Vermelho", "Rosa", "Roxo", "Azul", "Turquesa", "Verde", "Creme"];
-opcoes($("cores"), CORES, "cor", (b, cor, i) => {
-  b.style.background = cor;
-  b.setAttribute("aria-label", NOMES_CORES[i]);
-  b.title = NOMES_CORES[i];
-  return cor;
-});
-// Os cinco do site e, depois deles, os arquivos .vrm publicados.
-listaVrm.then((modelos) => {
-  if (!modelos.some((m) => m.id === prefs.modelo)) prefs.modelo = "";
-  const opcoesDePersonagem = [...PERSONAGENS.map((nome, estilo) => ({ nome, estilo, modelo: "" })), ...modelos.map((m) => ({ nome: m.nome, modelo: m.id }))];
-  const caixa = $("personagens");
-  const marcar = () => [...caixa.children].forEach((b, i) => {
-    const o = opcoesDePersonagem[i];
-    b.setAttribute("aria-pressed", String(prefs.modelo ? o.modelo === prefs.modelo : !o.modelo && o.estilo === prefs.estilo));
-  });
-  for (const o of opcoesDePersonagem) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = o.nome;
-    b.onclick = () => {
-      prefs.modelo = o.modelo;
-      if (!o.modelo) prefs.estilo = o.estilo;
-      marcar();
-    };
-    caixa.append(b);
-  }
-  marcar();
-});
-opcoes($("acessorios"), ACESSORIOS, "acess", (b, nome, i) => {
-  b.textContent = nome;
-  return i;
-});
+const provador = criarProvador($("provador"));
+// No celular o personagem sobe para perto das escolhas.
+const estreita = matchMedia("(max-width: 640px)");
+const lugarDoProvador = () => (estreita.matches ? $("editor").prepend($("provador")) : $("ingresso").querySelector(".canhoto").prepend($("provador")));
+estreita.addEventListener("change", lugarDoProvador);
+lugarDoProvador();
+criarEditor({ prefs, provador, cores: CORES, modelos: listaVrm });
 
 function lerSala() {
   const codigo = normalizarSala($("sala").value) || novaSala();
@@ -2082,7 +2113,7 @@ $("ingresso").addEventListener("submit", async (e) => {
   if (prefs.comMic) await ligarMicrofone();
   rede = new Rede({
     sala: codigo,
-    perfil: { carro: prefs.carro, area: areaDoConvite, nome, cor: prefs.cor, acess: prefs.acess, estilo: prefs.estilo, modelo: prefs.modelo, tema: prefs.tema, escolheu: escolheuTema },
+    perfil: { carro: prefs.carro, area: areaDoConvite, nome, cor: prefs.cor, acess: prefs.acess, visual: prefs.visual, modelo: prefs.modelo, tema: prefs.tema, escolheu: escolheuTema },
     aoReceber: (m) => Object.hasOwn(receber, m.t) && receber[m.t](m),
     aoCair: (n) => {
       esperaPalco?.({ ok: false, texto: "A conexão caiu. Tente de novo." });
@@ -2107,6 +2138,7 @@ function abrirSala() {
   history.replaceState(null, "", `/?sala=${encodeURIComponent(rede.sala)}`);
   $("codigo").textContent = rede.sala;
   $("entrada").hidden = true;
+  provador.fechar();
   $("hud").hidden = false;
   $("lista").prepend(criarItem(null, prefs));
   contar();
@@ -2187,7 +2219,12 @@ function andar(dt, tempo) {
   cambalear(tempo);
   if (meuBoneco) filmarBoneco(dt, tempo);
   controles.travado = mesaAberta();
-  if (eu.mordida !== null && (eu.mordida += dt) >= 1.2) eu.mordida = null;
+  if (eu.mordida !== null) {
+    const antes = eu.mordida;
+    eu.mordida += dt;
+    if (antes < 0.6 && eu.mordida >= 0.6) gastarComida(); // some um pedaço quando chega à boca
+    if (eu.mordida >= 1.2) eu.mordida = null;
+  }
   const morde = eu.mordida === null ? 0 : Math.sin((eu.mordida / 1.2) * Math.PI);
   baldeNaMao.position.set(0.3 - morde * 0.27, -0.32 + morde * 0.13, -0.62 + morde * 0.2);
   quadroCastigo();
@@ -2259,6 +2296,7 @@ function quadro(agora) {
       return render.render(cena, camera);
     }
     andar(dt, tempo);
+    if (mundo.cenario) mundo.cenario.visitante = eu.pos; // a pipoqueira cumprimenta quem chega
     enviarPosicao(agora);
     const nova = acaoDisponivel();
     if (nova?.texto !== acao?.texto) {
@@ -2302,11 +2340,13 @@ function quadro(agora) {
   if (mundo.cenario?.contar) {
     const porArea = {};
     for (const { avatar } of pessoas.values()) porArea[avatar.dados.area] = (porArea[avatar.dados.area] ?? 0) + 1;
-    porArea.emuladores = Object.keys(porArea).filter((a) => a.startsWith("emu-")).reduce((soma, a) => soma + porArea[a], 0);
+    const somar = (areas) => areas.reduce((soma, { area }) => soma + (porArea[area] ?? 0), 0);
+    porArea.emuladores = somar(LISTA);
+    porArea.esportes = somar(ESPORTES);
     mundo.cenario.contar(porArea);
   }
   realce.desenhar(dt, {
-    cenario: mundo.cenario, id: mundo.id, grafico: prefs.grafico, toque: controles.toque,
+    cenario: mundo.cenario, id: mundo.id, grafico: GRAFICO, toque: controles.toque,
     luz: mundo.cenario?.luz ?? 1, filme: !!(mundo.cenario?.video || mundo.cenario?.jogo), foco: camera.position,
   });
 }
@@ -2316,7 +2356,7 @@ requestAnimationFrame(quadro);
 if (["localhost", "127.0.0.1"].includes(location.hostname)) {
   window.cine = {
     get meuBoneco() { return meuBoneco; },
-    jogos, corrida, arremesso, quadra, paintball, emulador, lan,
+    jogos, corrida, arremesso, quadra, paintball, emulador, lan, locadora,
     eu, pessoas, malha, som, controles, mundo, cena, camera, render, TEMAS,
     get cenario() { return mundo.cenario; },
     get viaSfu() { return viaSfu; },

@@ -1,6 +1,6 @@
 // Saguão, bar (sinuca e cartas) e paintball, com duas pessoas.
 import { join } from "node:path";
-import { CAPTURAS, conferir, dormir, encerrar, entrar, ate, teletransportar } from "./apoio.mjs";
+import { CAPTURAS, conferir, dormir, encerrar, entrar, ate, escolherEsporte, teletransportar } from "./apoio.mjs";
 
 const ana = await entrar("Ana", { area: "saguao" });
 const bia = await entrar("Bia", { area: "saguao" });
@@ -86,7 +86,7 @@ for (const p of [ana, bia]) await p.keyboard.press("Escape");
 for (const p of [ana, bia]) {
   await p.keyboard.press("l");
   await carregado(p, "saguao");
-  await atravessar(p, 9.6, -1, "paintball", "arena");
+  await escolherEsporte(p, "arena");
 }
 await dormir(800);
 await ana.keyboard.press("k");

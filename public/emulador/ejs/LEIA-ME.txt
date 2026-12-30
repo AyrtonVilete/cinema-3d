@@ -5,14 +5,19 @@ arquivos que as salas de Emuladores usam. Instalados pelo npm, eles trariam cerc
 núcleos de outros consoles.
 
 Núcleos, console e código:
-- fceumm (NES):                    https://github.com/EmulatorJS/libretro-fceumm
+- pcsx_rearmed (PlayStation):      https://github.com/EmulatorJS/pcsx_rearmed
+- mednafen_psx_hw (PlayStation):   https://github.com/EmulatorJS/beetle-psx-libretro
+- yabause (Sega Saturn):           https://github.com/EmulatorJS/yabause
+- fbneo (Neo Geo):                 https://github.com/EmulatorJS/FBNeo
 - snes9x (Super Nintendo):         https://github.com/EmulatorJS/snes9x
 - genesis_plus_gx (Mega Drive):    https://github.com/EmulatorJS/Genesis-Plus-GX
 - mupen64plus_next (Nintendo 64):  https://github.com/EmulatorJS/mupen64plus-libretro-nx
 - parallel_n64 (Nintendo 64):      https://github.com/EmulatorJS/parallel-n64
 
-A licença de cada núcleo está dentro do próprio arquivo .data (license.txt).
-ATENÇÃO: Snes9x e Genesis Plus GX só permitem uso NÃO COMERCIAL. Para cobrar pelo site ou pôr
-anúncios, retire esses dois núcleos (e as salas deles) ou peça autorização aos autores.
+A licença de cada núcleo está dentro do próprio arquivo .data (license.txt). O do yabause não traz o
+arquivo; a licença dele é a GPL, no repositório acima.
+ATENÇÃO: Snes9x, Genesis Plus GX e FinalBurn Neo só permitem uso NÃO COMERCIAL (o último cita também
+doações). Para cobrar pelo site, pedir doações ou pôr anúncios, retire esses três núcleos (e as salas
+deles) ou peça autorização aos autores. Nenhum jogo nem BIOS deve ser publicado junto.
 
 cores/reports/*.json são nossos: dizem ao EmulatorJS a versão do núcleo e que ele usa WebGL 2.

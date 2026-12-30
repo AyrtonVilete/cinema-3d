@@ -40,14 +40,15 @@ const quadrante = (n) => {
 const cor = (p, n, esperado, ms) => ate(p, ([n, esperado]) => window.quadrante(n) === esperado, [n, esperado], ms);
 
 // Regras do cartucho, sem navegador.
-const { CONSOLES, lerCartucho, empacotar, desempacotar } = await import("../public/js/consoles.js");
+const { CONSOLES, lerCartucho, empacotar, desempacotar, maisNova } = await import("../public/js/consoles.js");
 const ler = (b) => lerCartucho(b, CONSOLES.n64);
 const z = new Uint8Array(rom.buffer), v = z.slice(), n = z.slice();
 for (let i = 0; i < z.length; i++) [v[i], n[i]] = [z[i ^ 1], z[i ^ 3]];
 conferir("as três ordens de bytes dão o mesmo jogo", ler(z).chave === ler(v).chave && ler(z).chave === ler(n).chave, ler(n).chave);
 conferir("arquivo qualquer não é cartucho", ler(new Uint8Array(8192)) === null);
 const ida = desempacotar(empacotar({ botoes: 5, x: -1, y: 0.5 }));
-conferir("o controle cabe em 4 bytes", ida.botoes === 5 && ida.x === -1 && Math.abs(ida.y - 0.5) < 0.01);
+conferir("comando velho ou repetido é descartado, também na volta ao zero", maisNova(7, undefined) && maisNova(8, 7) && maisNova(2, 65_534) && !maisNova(7, 7) && !maisNova(6, 7) && !maisNova(65_534, 2));
+conferir("o controle cabe em 6 bytes", ida.botoes === 5 && ida.x === -1 && Math.abs(ida.y - 0.5) < 0.01);
 
 const ana = await entrar("Ana", { area: "saguao", mic: false });
 await teletransportar(ana, -9.4, -5.6, Math.PI / 2, 0);
@@ -55,15 +56,13 @@ conferir("a porta aparece no saguão", await acao(ana, "emuladores"));
 await dormir(500);
 await foto(ana, "porta");
 await ana.keyboard.press("e");
-conferir("a porta pergunta em qual sala entrar", await ate(ana, () => document.getElementById("d-salas").open && document.querySelectorAll("#salas button").length === 4));
-await ana.click("#salas [data-sala=n64]");
+conferir("a porta pergunta em qual sala entrar", await ate(ana, () => document.getElementById("d-salas").open && document.querySelectorAll("#salas button").length === 6));
+await ana.click("#salas [data-sala=emu-n64]");
 conferir("a escolha leva à sala", await ate(ana, () => cine.eu.area === "emu-n64" && cine.cenario?.tema === cine.mundo.tema && !document.getElementById("cortina").classList.contains("fechada")));
 const gente = [ana, ...(await Promise.all(["Bia", "Caio", "Duda", "Edu"].map((nome) => entrar(nome, { area: "emu-n64", mic: false }))))];
 const [, bia, caio, duda, edu] = gente;
 for (const p of gente) {
   await p.evaluate(`window.quadrante = ${quadrante}`);
-  // Cinco cinemas no mesmo computador: gráficos leves para sobrar placa para o emulador.
-  await p.evaluate(() => { const g = document.getElementById("grafico"); g.value = "baixo"; g.dispatchEvent(new Event("input", { bubbles: true })); g.dispatchEvent(new Event("change", { bubbles: true })); });
   await p.evaluate(() => document.addEventListener("securitypolicyviolation", (e) => console.warn("CSP", e.sourceFile, e.lineNumber, e.target?.outerHTML?.slice(0, 160))));
 }
 await ate(ana, () => cine.pessoas.size === 4);
@@ -100,6 +99,14 @@ await foto(bia, "jogando");
 await teletransportar(edu, 5.2, 4.6, 0.45, -0.08);
 await dormir(900);
 await foto(edu, "plateia");
+
+// Quem joga recebe 60 quadros por segundo; quem só assiste, 30.
+const limites = await ana.evaluate(() => [...cine.emulador.envios].map(([id, e]) => [cine.emulador.console.controles.includes(id), e.video.getParameters().encodings[0]]));
+conferir("quem joga tem prioridade na imagem", limites.length === 4 && limites.every(([joga, { maxFramerate: f }]) => f === (joga ? 60 : 30))
+  && Math.min(...limites.filter(([j]) => j).map(([, e]) => e.maxBitrate)) > limites.find(([j]) => !j)[1].maxBitrate, JSON.stringify(limites));
+conferir("som e imagem viajam separados", await bia.evaluate(() => new Set([...cine.emulador.recebe.pc.remoteDescription.sdp.matchAll(/^a=msid:(\S+)/gm)].map((m) => m[1])).size === 2 && cine.emulador.recebe.fluxo.getTracks().length === 2));
+conferir("o atraso aparece para quem joga à distância", await ate(bia, () => /^Atraso: \d+ ms/.test(document.getElementById("console-atraso").textContent)), await bia.textContent("#console-atraso"));
+conferir("e a velocidade do jogo, para quem o roda", await ate(ana, () => /\d+ quadros\/s/.test(document.getElementById("console-atraso").textContent)), await ana.textContent("#console-atraso"));
 
 // Comandos: cada um acende só o próprio quadrante, na tela de quem só assiste.
 const jogadores = [ana, bia, caio, duda];

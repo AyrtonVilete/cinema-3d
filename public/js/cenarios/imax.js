@@ -66,7 +66,6 @@ export default class Imax extends CenarioBase {
       return l;
     });
     this.criarComputador({ tampo: "#dfe6f2", corpo: "#2a3348", luminaria: false, luz: "#8fc8ff", facho: "#58c8ff" });
-    this.criarPipoqueira("#1f4fa8");
     this.lasers();
     this.colisores.push([-ML, ML, FRENTE, FRENTE + 2.4]);
   }

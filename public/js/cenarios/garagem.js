@@ -69,7 +69,7 @@ export default class Garagem extends Lugar {
     this.solido(padrao({ color: "#2f81f7", roughness: 0.4 }), 8.3, 1.2, 1, 1.8, 1.1);
 
     this.porta3d(0, z1 - 0.1, Math.PI, "#3a3f4d");
-    this.placa(letreiro("SAGUÃO", { cor: "#ffd27a" }), 2.2, 0.55, 0, 3.6, z1 - 0.2, Math.PI);
+    this.placa(letreiro("TROCAR DE ESPORTE", { cor: "#ffd27a", largura: 768 }), 3.2, 0.54, 0, 3.6, z1 - 0.2, Math.PI);
     this.luzes("#e8eeff", "#2a2420", 1.5, [["#ffffff", 30, x, 4, z + 1], ["#ffd02c", 14, -7, 3.5, -3], ["#4dc3ff", 14, 7, 3.5, -3], ["#ffe2bd", 14, 0, 4, 5]]);
   }
 

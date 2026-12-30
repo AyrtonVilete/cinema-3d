@@ -354,36 +354,6 @@ export class CenarioBase {
     this.ledGabinete.material.color.set(estado.aoVivo ? "#ff5546" : "#5fe0ff");
   }
 
-  criarPipoqueira(cor = "#a8202c") {
-    const alvo = this.tema.petisco;
-    const g = this.lugar(alvo);
-    const pintura = padrao({ color: cor, roughness: 0.4 });
-    const latao = padrao({ ...LATAO, color: "#d2a552" });
-    this.malha(caixa(1.3, 0.8, 0.8, 0.04), pintura, 0, 0.5, 0, g);
-    this.malha(caixa(1.36, 0.05, 0.86), latao, 0, 0.92, 0, g);
-    for (const x of [-0.6, 0.6]) for (const z of [-0.36, 0.36]) {
-      this.malha(new THREE.CylinderGeometry(0.022, 0.022, 0.95), latao, x, 1.4, z, g);
-    }
-    this.malha(caixa(1.2, 0.92, 0.72), padrao({ color: "#fff3d6", transparent: true, opacity: 0.13, roughness: 0.05, depthWrite: false }), 0, 1.4, 0, g);
-    this.malha(caixa(1.42, 0.3, 0.9, 0.05), pintura, 0, 2, 0, g);
-    this.malha(new THREE.PlaneGeometry(1.2, 0.28), basico({ map: T.letreiroPipoca(cor) }), 0, 2, 0.456, g);
-    this.malha(new THREE.CylinderGeometry(0.17, 0.12, 0.18, 24), latao, 0, 1.68, 0, g);
-    const n = this.leve ? 120 : 260;
-    const milho = new THREE.InstancedMesh(geometriaGrao(0.06),
-      padrao({ color: "#fff0c0", roughness: 0.9, emissive: "#ffb040", emissiveIntensity: 0.22 }), n);
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), um = new THREE.Vector3(1, 1, 1);
-    for (let i = 0; i < n; i++) {
-      const x = (Math.random() * 2 - 1) * 0.54, z = (Math.random() * 2 - 1) * 0.3;
-      q.setFromEuler(e.set(Math.random() * 6, Math.random() * 6, 0));
-      milho.setMatrixAt(i, m.compose(new THREE.Vector3(x, 0.96 + Math.random() * (0.4 - Math.abs(x) * 0.45), z), q, um));
-    }
-    g.add(milho);
-    const luz = new THREE.PointLight("#ffbe62", 3, 4.5, 1.8);
-    luz.position.set(0, 1.75, 0.6);
-    g.add(luz);
-    this.colisorGirado(...alvo.movel, 0.72, 0.45, alvo.giro);
-  }
-
   jogarPipoca(origem, yaw, pitch) {
     const lento = this.gravidade < 5 ? 0.45 : 1;
     for (let i = 0; i < 14; i++) {

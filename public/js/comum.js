@@ -5,18 +5,17 @@ export const MAX_NOME = 20;
 export const MAX_CHAT = 300;
 export const REACOES = ["😂", "❤️", "👏", "😱", "😭", "🔥", "👍", "💤"];
 export const EMOTES = ["Passinho", "Pião", "Robô", "Festa", "Dormir", "Passinho do Jamal"];
-/** O que a lanchonete serve. Só a pipoca (a primeira) dá para jogar nos outros. */
+/** O que a barraca serve. Cada mordida gasta uma porção; na última, acaba. Só a pipoca (a primeira) dá para jogar nos outros. */
 export const COMIDAS = [
-  { nome: "Pipoca", icone: "🍿" }, { nome: "Cachorro-quente", icone: "🌭" }, { nome: "Nachos", icone: "🧀" },
-  { nome: "Refrigerante", icone: "🥤" }, { nome: "Chocolate", icone: "🍫" }, { nome: "Algodão-doce", icone: "🍭" },
-  { nome: "Pizza", icone: "🍕" },
+  { nome: "Pipoca", icone: "🍿", porcoes: 10 }, { nome: "Cachorro-quente", icone: "🌭", porcoes: 4 }, { nome: "Nachos", icone: "🧀", porcoes: 5 },
+  { nome: "Refrigerante", icone: "🥤", porcoes: 5 }, { nome: "Chocolate", icone: "🍫", porcoes: 6 }, { nome: "Algodão-doce", icone: "🍭", porcoes: 6 },
+  { nome: "Pizza", icone: "🍕", porcoes: 4 },
 ];
 export const DURACAO_CASTIGO = 60; // segundos
 /** Quantos votos mandam alguém para o castigo, sendo `outros` as demais pessoas na sala. */
 export const votosNecessarios = (outros) => Math.min(outros, Math.max(2, Math.ceil(outros / 2)));
 export const DORMIR = EMOTES.indexOf("Dormir");
-export const PERSONAGENS = ["Jaqueta", "Capuz", "Chiquinhas", "Cabelo longo", "Capa"];
-export const ACESSORIOS = ["Nenhum", "Boné", "Orelhas", "Antenas", "Cartola", "Coroa"];
+export const ACESSORIOS = ["Nenhum", "Boné", "Orelhas", "Antenas", "Cartola", "Coroa", "Fone", "Cowboy", "Laço", "Auréola", "Gorro de Natal", "Chifres"];
 export const REGEX_SALA = /^[a-z0-9-]{4,40}$/;
 
 // Códigos de fechamento do WebSocket.

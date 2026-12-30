@@ -1,7 +1,7 @@
-// Cartuchos de NES, Super Nintendo e Mega Drive feitos aqui, para testar sem depender de jogo nenhum.
+// Cartuchos de Super Nintendo e Mega Drive feitos aqui, para testar sem depender de jogo nenhum.
 // A tela inteira é de uma cor: azul parada; com o controle 1, branca no botão principal e amarela
-// no direcional para a direita; com o controle 2, vermelha e verde. Botão principal: A, A e B.
-// NES e Mega Drive também tocam um apito contínuo (no Super Nintendo o som exigiria outro programa).
+// no direcional para a direita; com o controle 2, vermelha e verde. Botão principal: A e B.
+// O de Mega Drive também toca um apito contínuo (no Super Nintendo o som exigiria outro programa).
 
 /** Junta bytes; [nome] marca um lugar e { op, para } é um salto curto até ele. */
 function montar(partes) {
@@ -18,29 +18,6 @@ function montar(partes) {
   return saida;
 }
 const salto = (op, para) => ({ op, para });
-
-export function romNes() {
-  const sta = (e) => [0x8d, e & 0xff, e >> 8], lda = (v) => [0xa9, v];
-  const gravar = (e, v) => [...lda(v), ...sta(e)];
-  const cor = (variavel, bit, valor, fim) => [0xa5, variavel, 0x29, bit, salto(0xf0, fim), 0xa0, valor, fim];
-  const programa = montar([
-    0x78, 0xd8, 0xa2, 0xff, 0x9a, gravar(0x2000, 0), gravar(0x2001, 0),
-    "a", 0x2c, 0x02, 0x20, salto(0x10, "a"), "b", 0x2c, 0x02, 0x20, salto(0x10, "b"),
-    gravar(0x4015, 1), gravar(0x4000, 0xbf), gravar(0x4001, 8), gravar(0x4002, 0xfd), gravar(0x4003, 0),
-    "quadro", 0x2c, 0x02, 0x20, salto(0x10, "quadro"),
-    gravar(0x4016, 1), gravar(0x4016, 0), 0xa2, 8,
-    "bit", 0xad, 0x16, 0x40, 0x4a, 0x26, 0x10, 0xad, 0x17, 0x40, 0x4a, 0x26, 0x11, 0xca, salto(0xd0, "bit"),
-    0xa0, 0x02, // LDY: azul
-    cor(0x10, 0x80, 0x30, "c1"), cor(0x10, 0x01, 0x28, "c2"), cor(0x11, 0x80, 0x16, "c3"), cor(0x11, 0x01, 0x2a, "c4"),
-    gravar(0x2006, 0x3f), gravar(0x2006, 0), 0x8c, 0x07, 0x20, gravar(0x2006, 0x3f), gravar(0x2006, 0),
-    0x18, salto(0x90, "quadro"),
-  ]);
-  const rom = Buffer.alloc(16 + 0x4000 + 0x2000);
-  Buffer.from("NES\x1a\x01\x01").copy(rom);
-  Buffer.from(programa).copy(rom, 16);
-  for (const v of [0x3ffa, 0x3ffc, 0x3ffe]) rom.writeUInt16LE(0xc000, 16 + v);
-  return rom;
-}
 
 export function romSnes() {
   const gravar = (e, v) => [0xa9, v, 0x8d, e & 0xff, e >> 8];

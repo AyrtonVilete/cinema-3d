@@ -40,17 +40,13 @@ for (const [c, b] of cs) {
 }
 
 const [ana, bia] = await Promise.all([entrar("Ana", { area: "saguao", mic: false }), entrar("Bia", { area: "lan", mic: false })]);
-const baixo = (p) => p.evaluate(() => {
-  const g = document.getElementById("grafico");
-  g.value = "baixo";
-  for (const e of ["input", "change"]) g.dispatchEvent(new Event(e, { bubbles: true }));
-});
-await Promise.all([ana, bia].map(baixo));
 const acao = (p, texto) => ate(p, (t) => !document.getElementById("acao").hidden && document.getElementById("acao").textContent.includes(t), texto);
 await teletransportar(ana, 9.6, -5.6);
 conferir("a porta do saguão leva à lan house", await acao(ana, "lan house"));
 await ana.keyboard.press("e");
 conferir("a sala abre", await ate(ana, () => cine.eu.area === "lan" && cine.cenario?.tema === cine.mundo.tema && !document.getElementById("cortina").classList.contains("fechada")));
+await teletransportar(ana, 4, 3.6, -Math.PI / 2, 0);
+conferir("a atendente fala com quem chega ao caixa", await ate(ana, () => cine.cenario.atendente.boneco.temporarios.some((t) => t.userData.tipo === "balao")));
 await dormir(400);
 await foto(ana, "sala");
 
@@ -92,6 +88,13 @@ await comando(bia, "say oi", 600);
 conferir("a conversa do jogo chega", await depois(ana, "echo ouvindo", "misc/talk"));
 
 // Ver a sala sem parar a partida: o servidor segue vivo com o jogo atrás.
+// Com o mouse preso no jogo a barra some; soltar (o que o Esc faz) traz ela de volta.
+const preso = await ana.evaluate(() => {
+  const d = document.querySelector("#lan-tela iframe").contentDocument, sim = !!d.pointerLockElement;
+  d.exitPointerLock();
+  return sim;
+});
+conferir("com o mouse solto, a barra do jogo aparece", await ate(ana, () => document.getElementById("lan-jogo").classList.contains("solto")), `mouse estava ${preso ? "preso" : "solto"}`);
 await ana.click("#lan-ver-sala");
 conferir("dá para ver a sala com o jogo rodando", await ate(ana, () => !cine.lan.naTela && !!cine.lan.local) && await acao(ana, "Voltar ao jogo"));
 await dormir(1500);
