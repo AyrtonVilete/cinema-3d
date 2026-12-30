@@ -47,6 +47,8 @@ export const navegador = await chromium.launch({
 }
 
 export const errosDePagina = [];
+/** O antivírus Kaspersky injeta um script próprio nas páginas http; os avisos dele não são do cinema. */
+const doAntivirus = (m) => /^https?:\/\/[\w.-]+\.kaspersky-labs\.com\//.test(m.location().url);
 export async function entrar(nome, { mic = true, opcoes = {}, codigo = sala, tema, base = BASE, antes, area = "cinema" } = {}) {
   const ctx = await navegador.newContext({
     viewport: { width: 1280, height: 720 }, permissions: mic ? ["microphone"] : [], ...opcoes,
@@ -54,7 +56,7 @@ export async function entrar(nome, { mic = true, opcoes = {}, codigo = sala, tem
   if (antes) await ctx.addInitScript(antes);
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errosDePagina.push(`${nome}: ${e.message}`));
-  p.on("console", (m) => ["error", "warning"].includes(m.type()) && !(estado.derrubandoGpu && /CONTEXT_LOST|Context Lost/i.test(m.text())) && errosDePagina.push(`${nome}: [${m.type()}] ${m.text()}`));
+  p.on("console", (m) => ["error", "warning"].includes(m.type()) && !doAntivirus(m) && !(estado.derrubandoGpu && /CONTEXT_LOST|Context Lost/i.test(m.text())) && errosDePagina.push(`${nome}: [${m.type()}] ${m.text()}`));
   await p.goto(`${base}/?sala=${codigo}&area=${area}`);
   await p.fill("#nome", nome);
   if (!mic) await p.uncheck("#com-mic");

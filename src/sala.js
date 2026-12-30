@@ -6,7 +6,9 @@ import { limparCarro } from "../public/js/kart.js";
 import { Minijogos, quadraNova } from "./minijogos.js";
 import { areaValida } from "../public/js/lugares.js";
 import { Castigo, PROIBIDO_DE_CASTIGO } from "./castigo.js";
+import { Emulador } from "./emulador.js";
 import { Jogos, jogosNovos } from "./jogos.js";
+import { Lan } from "./lan.js";
 import { Sfu } from "./sfu.js";
 
 const TAM_MAX_MENSAGEM = 64 * 1024; // SDP é o maior conteúdo legítimo
@@ -55,6 +57,8 @@ const LIMITES = {
   comer: [1, 4],
   castigar: [1, 4],
   toto: [45, 70],
+  console: [3, 10],
+  lan: [3, 10],
   tiro: [12, 20],
   acerto: [10, 20],
   sfu: [0.3, 8],
@@ -77,7 +81,7 @@ export class Sala extends DurableObject {
     ctx.blockConcurrencyWhile(async () => {
       const salvo = await ctx.storage.get("tema");
       if (temaValido(salvo)) this.tema = salvo;
-      for (const chave of ["sinuca", "cartas", "domino", "toto", "partida", "mapa", "pista", "clima", "corrida", "quadra", "placares"]) this[chave] = (await ctx.storage.get(chave)) ?? this[chave];
+      for (const chave of ["sinuca", "cartas", "domino", "toto", "consoles", "lan", "partida", "mapa", "pista", "clima", "corrida", "quadra", "placares"]) this[chave] = (await ctx.storage.get(chave)) ?? this[chave];
       this.toto.ativa = false; // o relógio da bola não sobrevive a uma reinicialização
     });
     // Respondido pela plataforma sem acordar o objeto.
@@ -227,6 +231,8 @@ export class Sala extends DurableObject {
         if (dados.comida > 0) this.transmitir({ t: "comer", id: dados.id }, ws);
         return;
       case "toto": return this.acaoToto(ws, dados, m);
+      case "console": return this.acaoConsole(ws, dados, m);
+      case "lan": return this.acaoLan(ws, dados, m);
       case "carro": return this.mudarCarro(ws, dados, m);
       case "pista": return this.trocarPista(ws, dados, m);
       case "clima": return this.trocarClima(ws, dados, m);
@@ -420,6 +426,7 @@ export class Sala extends DurableObject {
     dados.emote = -1;
     ws.serializeAttachment(dados);
     this.transmitir({ t: "assento", id: dados.id, n: -1, p: dados.p });
+    if (dados.area === "lan") this.largarLan(dados.id, true);
   }
 
   definirTema(id) {
@@ -461,9 +468,10 @@ export class Sala extends DurableObject {
   /** Repassa SDP/ICE para uma pessoa da mesma sala; o remetente é sempre o real. */
   sinal(ws, dados, m) {
     const conteudo = limparSinal(m.dados);
+    const canal = ["jogo", "lan"].includes(m.canal) ? m.canal : undefined; // emuladores e lan house usam conexões próprias
     if (!conteudo) return this.punir(ws);
     const alvo = this.presentes(ws).find(([, d]) => d.id === m.para);
-    if (alvo) this.enviar(alvo[0], { t: "sinal", de: dados.id, dados: conteudo });
+    if (alvo) this.enviar(alvo[0], { t: "sinal", de: dados.id, dados: conteudo, canal });
   }
 
   apresentar(ws, dados) {
@@ -654,7 +662,7 @@ export class Sala extends DurableObject {
   }
 }
 
-Object.assign(Sala.prototype, Jogos, Minijogos, Castigo);
+Object.assign(Sala.prototype, Jogos, Minijogos, Castigo, Emulador, Lan, { limparTexto });
 
 // ---------- validação ----------
 

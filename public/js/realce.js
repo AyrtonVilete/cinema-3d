@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { ambiente, materialFacho, normaisDoAsfalto, pessoaQuePula, vidro } from "./kartvisual.js";
 
 // Chão que espelha (só salas de piso plano) e quanto.
-const ESPELHOS = { saguao: 0.1, bar: 0.16, kart: 0.3, quadra: 0.1, diversao: 0.16 };
+const ESPELHOS = { saguao: 0.1, bar: 0.16, kart: 0.3, quadra: 0.1, diversao: 0.16, lan: 0.12, "emu-nes": 0.12, "emu-snes": 0.12, "emu-mega": 0.12, "emu-n64": 0.12 };
 const AO_AR_LIVRE = ["piscina", "drivein", "quadra", "arena"];
 const COM_TORCIDA = ["quadra", "arena"];
 

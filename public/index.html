@@ -14,6 +14,7 @@
 <body>
 <canvas id="cena" tabindex="-1" aria-label="Sala de cinema em 3D"></canvas>
 <div id="modo-video"><video id="video" playsinline webkit-playsinline disablepictureinpicture></video></div>
+<div id="modo-jogo"><video id="video-jogo" playsinline webkit-playsinline disablepictureinpicture></video></div>
 <div id="chuva" aria-hidden="true"></div>
 
 <!-- Entrada -->
@@ -94,6 +95,15 @@
     <p id="toto-placar"></p>
     <p id="toto-vez" role="status"></p>
     <div id="toto-botoes" class="acoes"></div>
+  </section>
+  <section id="console-hud" hidden aria-label="Console">
+    <p id="console-vez" role="status"></p>
+    <p id="console-dica" class="dica"></p>
+    <div class="acoes">
+      <button id="console-cheia" type="button" class="secundario">Tela cheia (F)</button>
+      <button id="console-abrir" type="button" class="secundario">Console</button>
+      <button id="console-largar" type="button" class="secundario">Devolver o controle (Esc)</button>
+    </div>
   </section>
   <button id="b-toto" type="button" hidden>Chutar</button>
   <p id="castigo" role="status" hidden></p>
@@ -204,6 +214,92 @@
   <button class="fechar secundario">Voltar ao bar</button>
 </dialog>
 
+<!-- O jogo da lan house, por cima da sala -->
+<section id="lan-jogo" aria-label="Counter-Strike 1.6" hidden>
+  <div id="lan-tela"></div>
+  <p id="lan-carregando" role="status" hidden></p>
+  <div id="lan-barra" class="acoes">
+    <button id="lan-cheia" type="button" class="secundario">Tela cheia</button>
+    <button id="lan-ver-sala" type="button" class="secundario">Ver a sala</button>
+    <button id="lan-desligar" type="button" class="secundario">Sair da partida</button>
+  </div>
+</section>
+
+<!-- Emuladores -->
+<dialog id="d-salas" aria-labelledby="salas-titulo">
+  <h2 id="salas-titulo">Em qual sala você quer entrar?</h2>
+  <div id="salas"></div>
+  <button id="salas-saguao" type="button" class="secundario" hidden>Voltar ao saguão</button>
+  <button class="fechar secundario">Fechar</button>
+</dialog>
+
+<dialog id="d-console">
+  <h2 id="console-nome"></h2>
+  <p id="console-estado" role="status"></p>
+  <div id="console-livre">
+    <input id="console-rom" type="file" hidden>
+    <button id="console-escolher" type="button" class="principal">Escolher a ROM</button>
+    <p id="console-formatos" class="nota"></p>
+    <p class="nota">O arquivo fica no seu computador: os amigos recebem só a imagem e o som. Use jogos que você tem o direito de usar.</p>
+    <details id="console-opcoes">
+      <summary>Opções</summary>
+      <label for="console-nucleo">Emulador</label>
+      <select id="console-nucleo"></select>
+      <p class="nota">Vale para o próximo jogo que você ligar.</p>
+    </details>
+    <div class="acoes">
+      <button id="console-reiniciar" type="button" class="secundario" hidden>Reiniciar o jogo</button>
+      <button id="console-desligar" type="button" class="secundario" hidden>Desligar</button>
+    </div>
+    <p class="nota">Enquanto o jogo estiver ligado, deixe esta aba na frente: em segundo plano o navegador pausa o jogo para todos.</p>
+  </div>
+  <p id="console-erro" class="erro" role="alert"></p>
+  <h3>Controles</h3>
+  <div id="console-controles"></div>
+  <details>
+    <summary>Teclado e controles de Xbox e PlayStation</summary>
+    <p class="nota">Ligue o controle por cabo USB ou Bluetooth e aperte qualquer botão nele: o navegador só o reconhece depois disso. Funciona melhor no Chrome e no Edge.</p>
+    <table id="console-botoes" class="botoes-jogo"></table>
+  </details>
+  <button class="fechar secundario">Fechar</button>
+</dialog>
+
+<!-- Lan house -->
+<dialog id="d-lan" aria-labelledby="lan-titulo">
+  <h2 id="lan-titulo"></h2>
+  <p id="lan-estado" role="status"></p>
+  <input id="lan-pasta" type="file" webkitdirectory multiple hidden>
+  <div id="lan-sem-jogo">
+    <p>Para jogar, mostre onde está o seu Counter-Strike 1.6: a pasta <b>Half-Life</b>, que tem <b>cstrike</b> e <b>valve</b> dentro.</p>
+    <p class="nota">Na Steam: botão direito no jogo, Gerenciar, Ver arquivos locais. Os arquivos ficam só neste navegador e não são enviados a ninguém. Cada pessoa usa a cópia dela.</p>
+    <button type="button" class="principal lan-pasta">Escolher a pasta do jogo</button>
+  </div>
+  <div id="lan-copiando" hidden>
+    <p>Guardando o jogo neste navegador. Só é preciso fazer isto uma vez.</p>
+    <progress id="lan-progresso" max="1" value="0" aria-label="Progresso da cópia"></progress>
+  </div>
+  <form id="lan-criar" hidden>
+    <label for="lan-mapa">Mapa</label>
+    <select id="lan-mapa"></select>
+    <button class="principal">Criar a partida</button>
+    <p class="nota">O seu PC vira o servidor: se você sair da partida, ela acaba para todos. Não feche esta aba enquanto os outros jogam.</p>
+  </form>
+  <p id="lan-falta" class="erro" hidden></p>
+  <button id="lan-entrar" type="button" class="principal" hidden>Entrar na partida</button>
+  <button id="lan-voltar" type="button" class="principal" hidden>Voltar ao jogo</button>
+  <button id="lan-sair" type="button" class="secundario" hidden>Sair da partida</button>
+  <p id="lan-erro" class="erro" role="alert"></p>
+  <p class="nota">No jogo, Esc solta o mouse e um clique o prende de novo. Prefira a tela cheia: fora dela, Ctrl + W fecha a aba.</p>
+  <details id="lan-arquivos" hidden>
+    <summary>Arquivos do jogo</summary>
+    <div class="acoes">
+      <button type="button" class="secundario lan-pasta">Trocar a pasta</button>
+      <button id="lan-apagar" type="button" class="secundario">Apagar deste navegador</button>
+    </div>
+  </details>
+  <div class="linha"><button id="lan-levantar" type="button" class="secundario">Levantar</button><button class="fechar secundario">Fechar</button></div>
+</dialog>
+
 <!-- Garagem -->
 <dialog id="d-comida">
   <h2>Lanchonete</h2>
@@ -236,7 +332,7 @@
 <!-- Ajustes -->
 <dialog id="d-ajustes">
   <h2>Ajustes</h2>
-  <label for="v-filme">Volume do filme</label><input type="range" id="v-filme" min="0" max="1" step="0.01">
+  <label for="v-filme">Volume do filme e dos jogos</label><input type="range" id="v-filme" min="0" max="1" step="0.01">
   <label for="v-voz">Volume das vozes</label><input type="range" id="v-voz" min="0" max="1" step="0.01">
   <label class="marcar"><input type="checkbox" id="ptt"> Apertar para falar (segure V)</label>
   <label for="sens">Sensibilidade do mouse</label><input type="range" id="sens" min="0.3" max="2.5" step="0.1">
