@@ -1,9 +1,10 @@
 // Áreas fora da sala de cinema: saguão, bar e arena. Mesmo formato dos temas, usado
 // pelo servidor (validação) e pelo cliente (cena). Medidas em metros.
 import { LISTA } from "./consoles.js";
+import { CADEIRA, LUGARES_PC } from "./lanhouse.js";
 import { TEMAS } from "./temas.js";
 
-export const AREAS_IDS = ["saguao", "cinema", "bar", "arena", "kart", "quadra", "diversao", ...LISTA.map((c) => c.area)];
+export const AREAS_IDS = ["saguao", "cinema", "bar", "arena", "kart", "quadra", "diversao", "lan", ...LISTA.map((c) => c.area)];
 export const ALVO = { x: 9.93, y: 1.7, z: -3.6 };
 export const BOLICHE = { x: -4.5, z: 3 };
 export const CESTA = { x: 4.5, z: 0.5, distancia: 5, altura: 2.7, abertura: 1.1 };
@@ -138,6 +139,7 @@ export const AREAS = {
       porta(-10.2, 5, "diversao", "Ir para o boliche e o basquete", 2.2),
       porta(10.2, 5, "quadra", "Ir para a quadra", 2.2),
       porta(-10.2, -5.6, "emuladores", "Escolher uma sala de emuladores", 2.2),
+      porta(10.2, -5.6, "lan", "Entrar na lan house", 2.2),
     ],
   },
   bar: {
@@ -165,6 +167,16 @@ export const AREAS = {
     inicio: { x: 0, z: 5.6, espalhar: 1.4 },
     portas: [porta(0, 7.4, "saguao", "Voltar ao saguão", 1.6)],
     mesas: [{ jogo: "garagem", x: PALCO_KART.x, z: PALCO_KART.z, alcance: 3.4, texto: "Personalizar o kart" }],
+  },
+  lan: {
+    nome: "Lan house",
+    limites: { x0: -6.5, x1: 6.5, z0: -5.5, z1: 5.5 },
+    altura: 3.7,
+    piso: plano,
+    // O assento n é o PC n.
+    assentos: LUGARES_PC.map(({ x, z }) => ({ ...sentar(x, z + CADEIRA, 0, "cadeira", [x + 0.75, z + CADEIRA + 0.35]), pc: true })),
+    inicio: { x: 0, z: 3.6, espalhar: 1 },
+    portas: [porta(0, 4.9, "saguao", "Voltar ao saguão", 1.4)],
   },
   diversao: {
     nome: "Boliche e basquete",

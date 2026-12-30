@@ -3,6 +3,7 @@
 import { ARMAS, armaValida } from "../public/js/armas.js";
 import * as Cartas from "../public/js/cartas.js";
 import { novosConsoles } from "../public/js/consoles.js";
+import { novaLan } from "../public/js/lanhouse.js";
 import * as Domino from "../public/js/domino.js";
 import * as Kart from "../public/js/kart.js";
 import * as Sinuca from "../public/js/sinuca.js";
@@ -23,6 +24,7 @@ export const Jogos = {
   trocarArea(ws, dados, m) {
     if (!areaValida(m.a)) return this.punir(ws);
     if (m.a === (dados.area ?? "cinema")) return;
+    this.largarLan(dados.id, true);
     this.largarJogos(dados.id);
     Object.assign(dados, { area: m.a, assento: -1, emote: -1, time: null, fora: false, correndo: false });
     dados.p = pontoInicial(this.lugar(dados));
@@ -48,10 +50,11 @@ export const Jogos = {
     if (Domino.sair(this.domino, id)) this.publicarDomino();
     if (Toto.sair(this.toto, id)) this.publicarToto("lugares");
     this.largarConsoles(id);
+    this.largarLan(id);
   },
 
   jogosPara(id) {
-    return { sinuca: this.sinuca, cartas: Cartas.visao(this.cartas, id), domino: Domino.visao(this.domino, id), toto: this.toto, consoles: this.consoles, partida: this.partida, mapa: this.mapa, pista: this.pista, clima: this.clima, quadra: this.quadraPara(), placares: this.placares };
+    return { sinuca: this.sinuca, cartas: Cartas.visao(this.cartas, id), domino: Domino.visao(this.domino, id), toto: this.toto, consoles: this.consoles, lan: this.lan, partida: this.partida, mapa: this.mapa, pista: this.pista, clima: this.clima, quadra: this.quadraPara(), placares: this.placares };
   },
 
   noBar(dados) {
@@ -434,4 +437,4 @@ export const Jogos = {
   },
 };
 
-export const jogosNovos = () => ({ sinuca: Sinuca.novaPartida(), cartas: Cartas.novaMesa(), domino: Domino.novaMesa(), toto: Toto.novaMesa(), consoles: novosConsoles(), partida: false, mapa: 0, pista: 0, clima: 0, corrida: null, quadra: quadraNova(), placares: {} });
+export const jogosNovos = () => ({ sinuca: Sinuca.novaPartida(), cartas: Cartas.novaMesa(), domino: Domino.novaMesa(), toto: Toto.novaMesa(), consoles: novosConsoles(), lan: novaLan(), partida: false, mapa: 0, pista: 0, clima: 0, corrida: null, quadra: quadraNova(), placares: {} });

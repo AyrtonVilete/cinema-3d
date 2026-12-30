@@ -6,6 +6,7 @@ const MODULOS = {
   kart: () => import("./garagem.js"),
   quadra: () => import("./quadra.js"),
   diversao: () => import("./diversao.js"),
+  lan: () => import("./lan.js"),
   "emu-nes": () => import("./emuladores.js"),
   "emu-snes": () => import("./emuladores.js"),
   "emu-mega": () => import("./emuladores.js"),

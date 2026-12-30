@@ -23,6 +23,8 @@ import { criarArremesso } from "./arremesso3d.js";
 import { criarQuadra } from "./quadra.js";
 import { MODALIDADES } from "./bolas.js";
 import { criarEmulador } from "./emulador.js";
+import { criarLan } from "./lan.js";
+import { TEXTO_PC } from "./lanhouse.js";
 import { CORES_DOS_DRINKS } from "./cenarios/bartender.js";
 import { CARRO_PADRAO, CORES_KART, ENFEITES, MODELOS, PISTAS, limparCarro } from "./kart.js";
 import { AREAS, LUGARES, MAPAS, TIMES, areaValida } from "./lugares.js";
@@ -108,6 +110,7 @@ async function carregarTema(id) {
   novo.definirMonitor(estadoDoMonitor());
   if (fluxoAtual) novo.exibirVideo(video);
   emulador.aoMontar();
+  lan.aoMontar();
   for (const p of pessoas.values()) if (aqui(p.avatar.dados)) reposicionar(p.avatar);
 }
 
@@ -298,6 +301,7 @@ const receber = {
     definirPalco(m.apresentador);
     jogos.estado(m.jogos);
     emulador.estado(m.jogos.consoles);
+    lan.estado(m.jogos.lan);
     definirMapa(m.jogos.mapa);
     definirPista(m.jogos.pista);
     definirClima(m.jogos.clima);
@@ -320,6 +324,7 @@ const receber = {
     adicionarPessoa(pessoa, false);
     avaliarSfu();
     emulador.aoMudarGente();
+    lan.aoMudarGente();
     mensagem(`${pessoa.nome} entrou na sala.`);
     som.efeito("entrou");
   },
@@ -330,6 +335,7 @@ const receber = {
     corrida.remover(id);
     removerPessoa(id);
     emulador.aoMudarGente();
+    lan.aoMudarGente();
     som.efeito("saiu");
   },
   mover({ id, p, r, ag, arma }) {
@@ -337,15 +343,21 @@ const receber = {
     if (d) Object.assign(d, { p, r, ag, arma });
   },
   assento({ id, n, p }) {
-    if (id === eu.id) return ocuparAssento(n, p);
+    if (id === eu.id) {
+      ocuparAssento(n, p);
+      return lan.aoMudarGente();
+    }
     const a = pessoas.get(id)?.avatar;
     if (!a) return;
     a.dados.assento = n;
     if (aqui(a.dados)) a.definirAssento(n);
     else a.definirEmote(-1);
     if (p) a.dados.p = p;
+    lan.aoMudarGente();
   },
-  sinal: ({ de, dados, canal }) => (canal === "jogo" ? emulador : malha).receberSinal(de, dados),
+  sinal: ({ de, dados, canal }) => ({ jogo: emulador, lan }[canal] ?? malha).receberSinal(de, dados),
+  lan: (m) => lan.mensagem(m),
+  lanocupada: (m) => lan.ocupada(m),
   console: (m) => emulador.mensagem(m),
   consoleocupado: (m) => emulador.ocupado(m),
   apresentador: definirPalco,
@@ -361,6 +373,7 @@ const receber = {
       if (aqui(a.dados)) reposicionar(a);
       pintarPessoa(id);
       emulador.aoMudarGente();
+      lan.aoMudarGente();
       return jogos.repintar();
     }
     cortina(AREAS[area]?.nome ?? TEMAS[temaSala].nome);
@@ -1148,8 +1161,9 @@ function soltarCastigo() {
 function acaoDisponivel() {
   if (castigado()) return null;
   if (eu.assento >= 0) {
-    const { tipo, controle, jogo: daCadeira = "cartas" } = mundo.tema.assentos[eu.assento] ?? {};
+    const { tipo, controle, pc, jogo: daCadeira = "cartas" } = mundo.tema.assentos[eu.assento] ?? {};
     if (controle && emulador.podeJogar() && !emulador.console.controles[eu.assento]) return { texto: `Pegar o controle ${eu.assento + 1}`, fazer: () => emulador.pegar(eu.assento) };
+    if (pc) return { texto: lan.local ? "Voltar ao jogo" : TEXTO_PC, fazer: lan.abrir };
     const jogo = tipo === "cadeira" ? mundo.tema.mesas?.find((m) => m.jogo === daCadeira) : null;
     if (jogo) return { texto: jogo.texto, fazer: () => abrirJogo(jogo.jogo) };
     return { texto: "Levantar", fazer: () => rede.enviar({ t: "levantar" }) };
@@ -1310,7 +1324,15 @@ const emulador = criarEmulador({
   telaCheia: () => assistir(!assistindo()),
   sairDaTelaCheia: () => assistindo() && assistir(false),
 });
-const mesaAberta = () => emulador.jogando || jogos.sinuca3d.aberta || jogos.domino3d.aberta || jogos.toto3d.aberta || arremesso.aberta;
+const lan = criarLan({
+  eu, pessoas, mundo, controles, avisar,
+  enviar: (m) => rede.enviar(m),
+  nomeDe: (id) => pessoas.get(id)?.avatar.dados.nome,
+  meuNome: () => prefs.nome,
+  geloAgora: () => listaDeGelo,
+  volume: () => prefs.volFilme,
+});
+const mesaAberta = () => lan.naTela || emulador.jogando || jogos.sinuca3d.aberta || jogos.domino3d.aberta || jogos.toto3d.aberta || arremesso.aberta;
 const arremesso = criarArremesso({
   eu, mundo, cena, som,
   enviar: (m) => rede.enviar(m),
@@ -1375,6 +1397,7 @@ function definirArea(area) {
   eu.area = areaValida(area) ? area : "cinema";
   rede.perfil = { ...rede.perfil, area: eu.area }; // ao reconectar, volta para o mesmo lugar
   emulador.aoMudarArea();
+  lan.aoMudarArea();
   corrida.encerrar();
   fecharJanelas();
   corpo.toggle("fora", !noCinema());
@@ -1934,6 +1957,7 @@ som.volumeVoz = prefs.volVoz;
 ligarAjuste("v-filme", "volFilme", (v) => {
   video.volume = noCinema() ? v : 0;
   emulador.volume();
+  lan.volume();
 });
 ligarAjuste("v-voz", "volVoz", (v) => som.definirVolumeVoz(v));
 ligarAjuste("ptt", "ptt", aplicarMicrofone);
@@ -2173,6 +2197,7 @@ function andar(dt, tempo) {
   if (emulador.jogando) emulador.filmar(camera, dt);
   else emulador.soltarCamera();
   emulador.atualizar();
+  lan.atualizar(performance.now());
   if (arremesso.aberta) arremesso.filmar(camera);
   arremesso.atualizar(dt);
   quadra.atualizar(dt);
@@ -2265,6 +2290,7 @@ function quadro(agora) {
     p.avatar.grupo.visible = !(meuBoneco || mesaAberta()) || Math.hypot(g.x - camera.position.x, g.z - camera.position.z) > 1.4;
     p.item.classList.toggle("falando", p.avatar.falando);
   }
+  if (lan.naTela) return; // o CS ocupa a tela inteira
   if (assistindo()) return; // só o vídeo na tela: a placa fica livre para ele
   // Quem roda um console desenha a sala menos vezes: o jogo de todos depende deste computador.
   dtSala += dt;
@@ -2290,7 +2316,7 @@ requestAnimationFrame(quadro);
 if (["localhost", "127.0.0.1"].includes(location.hostname)) {
   window.cine = {
     get meuBoneco() { return meuBoneco; },
-    jogos, corrida, arremesso, quadra, paintball, emulador,
+    jogos, corrida, arremesso, quadra, paintball, emulador, lan,
     eu, pessoas, malha, som, controles, mundo, cena, camera, render, TEMAS,
     get cenario() { return mundo.cenario; },
     get viaSfu() { return viaSfu; },

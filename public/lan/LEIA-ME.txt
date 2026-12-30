@@ -1,0 +1,29 @@
+PC da lan house: o motor do CS 1.6 no navegador
+===============================================
+
+Nenhum arquivo do Counter-Strike ou do Half-Life está aqui. Mapas, modelos, sons e imagens
+vêm da cópia de cada jogador, ficam no navegador dele e nunca passam pelo servidor.
+Não coloque esses arquivos no repositório: são da Valve.
+
+motor/   Xash3D FWGS 0.21 compilado para WebAssembly, do pacote npm xash3d-fwgs 1.2.2.
+         Motor: GPL-3.0-or-later (LICENSE). Código: https://github.com/FWGS/xash3d-fwgs
+         Invólucro: MIT, por yohimik (o repositório original saiu do ar; o pacote segue no npm).
+motor/fontes/
+         Fira Sans (SIL OFL 1.1) e Tahoma do projeto Wine (LGPL); licenças ao lado de cada uma.
+cs/      cs16-client 0.1.2 (cliente e menu) e ReGameDLL (regras do jogo).
+         GPL-2.0-or-later com exceção para o motor (LICENSE).
+         Código: https://github.com/Velaron/cs16-client e https://github.com/s1lentq/ReGameDLL_CS
+         Usam o SDK do Half-Life: a licença dele só permite distribuição GRATUITA.
+         O pacote npm cs16-client foi retirado pelo autor em setembro de 2026, sem motivo
+         publicado; esta cópia veio do jsDelivr.
+
+Mudanças feitas aqui (a GPL pede que fiquem declaradas):
+1. motor/xash.js, loadDynamicLibrary: acha uma biblioteca já carregada pelo nome do arquivo,
+   mesmo que o jogo a peça por outro caminho.
+2. motor/xash.js, addEmAsm: sem eval. Os dois únicos trechos embutidos avisam de mudança em
+   arquivos e não têm uso aqui; assim a página roda com uma CSP sem 'unsafe-eval'.
+3. motor/xash.wasm, posição 0x8810f: 23 88 03 -> 41 00 0f. LZSS_Compress passa a devolver nulo.
+   Sem isso, os clientes comprimem pacotes que o servidor aberto no mesmo motor não sabe ler
+   (erro "clc_bad"), e ninguém consegue entrar.
+
+Os outros arquivos (index.html, lan.css, lan.js, rede.js, relogio.js) são do Cine Pipoca.

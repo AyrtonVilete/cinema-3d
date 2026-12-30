@@ -346,6 +346,23 @@ dialog .acoes .principal { width: auto; margin: 0; }
 .botoes-jogo th, .botoes-jogo td { padding: 4px 8px 4px 0; border-top: 1px solid rgba(255, 255, 255, .12); text-align: left; vertical-align: top; }
 .botoes-jogo th { color: var(--latao); }
 
+/* Lan house: o jogo cobre a sala; escondido, ele continua rodando atrás dela. */
+#lan-jogo { position: fixed; inset: 0; z-index: 30; background: #000; }
+#lan-jogo[hidden] { display: none; }
+#lan-jogo.atras { visibility: hidden; z-index: -1; }
+#lan-tela, #lan-tela iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+#lan-carregando { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; background: #0b0f0c; color: #9dff6a; font-size: 20px; }
+#lan-carregando[hidden] { display: none; }
+#lan-barra { position: absolute; right: 12px; top: 12px; margin: 0; opacity: 0; pointer-events: none; }
+#lan-barra button { flex: 0 1 auto; padding: 7px 11px; font-size: 14px; background: rgba(10, 14, 12, .82); }
+#lan-jogo.solto #lan-barra { opacity: 1; pointer-events: auto; }
+#d-lan progress { width: 100%; height: 14px; accent-color: #6fce45; }
+#d-lan select { margin-bottom: 10px; }
+#d-lan > button.principal, #lan-criar .principal, #lan-sem-jogo .principal { width: 100%; }
+#d-lan .linha { align-items: stretch; margin-top: 14px; }
+#d-lan .linha button { margin: 0; }
+#lan-sair { width: 100%; margin-top: 8px; }
+
 /* Lanchonete e castigo. */
 #comidas { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 #comidas button { flex: 1 1 140px; padding: 12px; font-size: 16px; }

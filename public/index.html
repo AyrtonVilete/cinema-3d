@@ -214,6 +214,17 @@
   <button class="fechar secundario">Voltar ao bar</button>
 </dialog>
 
+<!-- O jogo da lan house, por cima da sala -->
+<section id="lan-jogo" aria-label="Counter-Strike 1.6" hidden>
+  <div id="lan-tela"></div>
+  <p id="lan-carregando" role="status" hidden></p>
+  <div id="lan-barra" class="acoes">
+    <button id="lan-cheia" type="button" class="secundario">Tela cheia</button>
+    <button id="lan-ver-sala" type="button" class="secundario">Ver a sala</button>
+    <button id="lan-desligar" type="button" class="secundario">Sair da partida</button>
+  </div>
+</section>
+
 <!-- Emuladores -->
 <dialog id="d-salas" aria-labelledby="salas-titulo">
   <h2 id="salas-titulo">Em qual sala você quer entrar?</h2>
@@ -251,6 +262,42 @@
     <table id="console-botoes" class="botoes-jogo"></table>
   </details>
   <button class="fechar secundario">Fechar</button>
+</dialog>
+
+<!-- Lan house -->
+<dialog id="d-lan" aria-labelledby="lan-titulo">
+  <h2 id="lan-titulo"></h2>
+  <p id="lan-estado" role="status"></p>
+  <input id="lan-pasta" type="file" webkitdirectory multiple hidden>
+  <div id="lan-sem-jogo">
+    <p>Para jogar, mostre onde está o seu Counter-Strike 1.6: a pasta <b>Half-Life</b>, que tem <b>cstrike</b> e <b>valve</b> dentro.</p>
+    <p class="nota">Na Steam: botão direito no jogo, Gerenciar, Ver arquivos locais. Os arquivos ficam só neste navegador e não são enviados a ninguém. Cada pessoa usa a cópia dela.</p>
+    <button type="button" class="principal lan-pasta">Escolher a pasta do jogo</button>
+  </div>
+  <div id="lan-copiando" hidden>
+    <p>Guardando o jogo neste navegador. Só é preciso fazer isto uma vez.</p>
+    <progress id="lan-progresso" max="1" value="0" aria-label="Progresso da cópia"></progress>
+  </div>
+  <form id="lan-criar" hidden>
+    <label for="lan-mapa">Mapa</label>
+    <select id="lan-mapa"></select>
+    <button class="principal">Criar a partida</button>
+    <p class="nota">O seu PC vira o servidor: se você sair da partida, ela acaba para todos. Não feche esta aba enquanto os outros jogam.</p>
+  </form>
+  <p id="lan-falta" class="erro" hidden></p>
+  <button id="lan-entrar" type="button" class="principal" hidden>Entrar na partida</button>
+  <button id="lan-voltar" type="button" class="principal" hidden>Voltar ao jogo</button>
+  <button id="lan-sair" type="button" class="secundario" hidden>Sair da partida</button>
+  <p id="lan-erro" class="erro" role="alert"></p>
+  <p class="nota">No jogo, Esc solta o mouse e um clique o prende de novo. Prefira a tela cheia: fora dela, Ctrl + W fecha a aba.</p>
+  <details id="lan-arquivos" hidden>
+    <summary>Arquivos do jogo</summary>
+    <div class="acoes">
+      <button type="button" class="secundario lan-pasta">Trocar a pasta</button>
+      <button id="lan-apagar" type="button" class="secundario">Apagar deste navegador</button>
+    </div>
+  </details>
+  <div class="linha"><button id="lan-levantar" type="button" class="secundario">Levantar</button><button class="fechar secundario">Fechar</button></div>
 </dialog>
 
 <!-- Garagem -->

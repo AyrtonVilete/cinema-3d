@@ -8,3 +8,10 @@
 /emulador/*
   ! Content-Security-Policy
   Content-Security-Policy: default-src 'none'; script-src 'self' blob: 'unsafe-eval'; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob: mediastream:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
+
+# O PC da lan house também: WebAssembly e um Worker que marca o tempo. Sem microfone: a voz é a da sala.
+/lan/*
+  ! Content-Security-Policy
+  ! Permissions-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; style-src 'self'; img-src 'self' data:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
+  Permissions-Policy: geolocation=(), microphone=(), camera=(), display-capture=(), fullscreen=(self)

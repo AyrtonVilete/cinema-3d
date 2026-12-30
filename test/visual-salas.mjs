@@ -17,7 +17,7 @@ for (const id of ["cinema", "imax", "oled", "piscina", "drivein", "estacao"]) {
   await pronto();
   await foto(id);
 }
-for (const area of ["saguao", "bar", "quadra", "arena", "kart", "emu-nes", "emu-snes", "emu-mega", "emu-n64"]) {
+for (const area of ["saguao", "bar", "quadra", "arena", "kart", "lan", "emu-nes", "emu-snes", "emu-mega", "emu-n64"]) {
   await ana.evaluate((a) => cine.rede.enviar({ t: "area", a }), area);
   await ate(ana, (a) => cine.eu.area === a, area);
   await pronto();

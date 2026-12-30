@@ -35,6 +35,7 @@ Quem entra começa no **saguão**, e cada pessoa vai para onde quiser (tecla L v
 | Arena de paintball | dois times; um acerto tira do jogo. K começa, clique ou X atira, N troca entre 4 mapas |
 | Kart (Turbo Pipoca) | corrida de 3 voltas em 10 pistas: Interlagos, Monza, Spa, Silverstone, Suzuka e Mônaco em escala real, mais 4 inventadas. Caixas na pista sorteiam itens (E usa): turbo, foguete de pipoca, poça de manteiga e bolha. Traçados reais de [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) (MIT). W S A D dirige, Espaço derrapa (solte para ganhar turbo), J personaliza o kart (só visual) |
 | Emuladores | quatro salas, uma por console (NES, Super Nintendo, Mega Drive e Nintendo 64), cada uma com o seu telão e o seu jogo ([como jogar](#emuladores)) |
+| Lan house | oito PCs ligados em rede para jogar Counter-Strike 1.6 ([como jogar](#lan-house)) |
 
 ### Minijogos
 
@@ -73,6 +74,19 @@ A porta EMULADORES do saguão abre um menu com as salas, quantas pessoas há em 
 - Nenhum jogo vem junto. Use só ROMs que você tem o direito de usar. Os painéis e pôsteres são originais.
 
 O emulador é o [EmulatorJS](https://github.com/EmulatorJS/EmulatorJS) (GPL-3.0), copiado sem alterações em `public/emulador/ejs`, com a licença e a origem do código. **Atenção:** o Snes9x e o Genesis Plus GX (Super Nintendo e Mega Drive) têm licenças que proíbem uso comercial. Se o site for cobrar algo ou ter anúncios, tire essas duas salas. Ele roda em uma página isolada, com regras de segurança próprias em `public/_headers`.
+
+### Lan house
+
+Sente em um PC e aperte E. Na primeira vez, mostre a pasta **Half-Life** do seu computador (a que tem `cstrike` e `valve` dentro). Na Steam: botão direito no jogo, Gerenciar, Ver arquivos locais. A cópia fica guardada só no seu navegador, e cada pessoa precisa ter a dela.
+
+- Quem cria a partida escolhe o mapa, e o PC dessa pessoa vira o servidor. Se ela sair, a partida acaba para todos.
+- Os outros entram pelo próprio PC, sem digitar endereço. Só precisam ter o mesmo mapa.
+- Esc solta o mouse e mostra os botões: tela cheia, ver a sala (o jogo continua por trás) e sair da partida.
+- Prefira a tela cheia. Fora dela, agachar andando para a frente (Ctrl + W) fecha a aba; o navegador pede confirmação antes.
+- O dono da partida pode trocar de aba, com um pouco mais de atraso para os outros, mas não pode fechá-la.
+- A voz é a da sala; a do jogo fica desligada. No celular não dá para jogar.
+
+O motor é o [Xash3D FWGS](https://github.com/FWGS/xash3d-fwgs) com o [cs16-client](https://github.com/Velaron/cs16-client), em `public/lan`, com as licenças, a origem e as mudanças feitas em `public/lan/LEIA-ME.txt`. **Atenção:** nenhum arquivo da Valve está no projeto, nem deve entrar; e a licença do SDK do Half-Life só permite distribuição gratuita. Se o site for cobrar algo, tire a lan house.
 
 ## Ambientes
 
@@ -201,6 +215,8 @@ São cinco roteiros, com navegadores sem janela e transmissão de uma aba de ver
 
 Os emuladores têm três roteiros à parte, com cartuchos programados para o teste (nenhum jogo comercial): `node test/consoles.mjs` (menu, NES, Super Nintendo, Mega Drive e controles de Xbox e PlayStation imitados), `node test/emuladores.mjs` (Nintendo 64 com cinco pessoas, trocas e quedas) e `node test/emuladores-ritmo.mjs` (velocidade e atraso; rode sozinho).
 
+A lan house tem quatro, com um "CS" de mentira gerado pelo próprio teste (nenhum arquivo da Valve): `node test/lan.mjs` (sala, pasta, partida, tiro e quedas), `node test/lan-pagina.mjs` (só a página do jogo), `node test/lan-oito.mjs` (oito PCs juntos) e `node test/lan-escondida.mjs` (dono da partida em outra aba). Rode um de cada vez.
+
 ## Organização
 
 | Caminho | Conteúdo |
@@ -220,6 +236,9 @@ Os emuladores têm três roteiros à parte, com cartuchos programados para o tes
 | `public/js/gamepad.js` | controles de Xbox, PlayStation e outros |
 | `public/js/cenarios/decoracao.js`, `consolesmodelo.js` | tema de cada sala; consoles e controles em 3D |
 | `public/emulador/` | página isolada do emulador e a cópia do EmulatorJS |
+| `public/js/lan.js`, `src/lan.js`, `lanhouse.js` | janela do PC, jogo e rede entre os PCs; servidor; regras dos dois |
+| `public/js/csarquivos.js`, `csguardado.js` | o que aproveitar da pasta do CS; cópia guardada no navegador |
+| `public/lan/` | página isolada do jogo, rede e relógio próprios, e o motor |
 | `public/js/cenarios/` | um arquivo por ambiente, sobre `base.js` |
 | `public/js/avatar.js`, `texturas.js` | personagens e texturas, gerados por código |
 | `public/ambientes/` | miniaturas; refaça com `node test/temas.mjs --miniaturas` |
