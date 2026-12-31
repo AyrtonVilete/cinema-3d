@@ -12,12 +12,8 @@ const QUADRIL_Y = 0.6;
 
 const OSSOS = ["hips", "head", ...["left", "right"].flatMap((l) => ["UpperArm", "LowerArm", "Hand", "UpperLeg", "LowerLeg", "Foot"].map((p) => l + p))];
 
-/** Personagens do Cine Pipoca, modelados no Blender: já vêm pintados e com os ossos pelo nome. */
-const DA_CASA = [["ruiva", "Ruiva"], ["maga", "Maga"], ["guerreiro", "Guerreiro"], ["urbano", "Urbano"]].map(([id, nome]) => ({ id, nome, arquivo: `${id}.glb`, daCasa: true }));
-
-/** Os da casa e os .vrm publicados junto com o site (scripts/listar-personagens.mjs). */
-export const lista = fetch("/personagens/lista.json").then((r) => (r.ok ? r.json() : [])).catch(() => [])
-  .then((vrm) => [...DA_CASA, ...vrm.filter((m) => !DA_CASA.some((d) => d.id === m.id))]);
+/** Lista publicada junto com o site (gerada por scripts/listar-personagens.mjs). */
+export const lista = fetch("/personagens/lista.json").then((r) => (r.ok ? r.json() : [])).catch(() => []);
 
 const carregados = new Map();
 
@@ -53,33 +49,11 @@ async function abrir(arquivo) {
   };
 }
 
-/** Os da casa vêm de braços abertos; em repouso eles ficam junto do corpo. */
-function baixarBracos(raiz) {
-  raiz.updateMatrixWorld(true);
-  for (const l of ["left", "right"]) {
-    const cima = raiz.getObjectByName(`${l}UpperArm`), baixo = raiz.getObjectByName(`${l}LowerArm`);
-    const de = cima.getWorldPosition(new THREE.Vector3());
-    const agora = baixo.getWorldPosition(new THREE.Vector3()).sub(de).normalize();
-    const para = new THREE.Vector3(Math.sign(agora.x) * 0.3, -1, 0).normalize();
-    girar(cima, new THREE.Quaternion().setFromUnitVectors(agora, para));
-  }
-}
-
-async function abrirDaCasa(arquivo) {
-  const { scene } = await new GLTFLoader().loadAsync(`/personagens/${arquivo}`);
-  scene.traverse((o) => (o.userData.no = o.name));
-  baixarBracos(scene);
-  return {
-    cena: scene, ossos: Object.fromEntries(OSSOS.map((n) => [n, n])), piscar: [], boca: [], escala: 1, chao: 0, giro: Math.PI,
-    peSentado: -0.24, // as pernas são mais compridas que as do boneco em código
-  };
-}
-
 export async function carregarModelo(id) {
   const item = (await lista).find((m) => m.id === id);
   if (!item) return null;
   if (!carregados.has(id)) {
-    carregados.set(id, (item.daCasa ? abrirDaCasa : abrir)(item.arquivo).catch((e) => {
+    carregados.set(id, abrir(item.arquivo).catch((e) => {
       console.warn(`Personagem ${item.nome}: ${e.message}`);
       return null;
     }));
@@ -193,7 +167,6 @@ export class ModeloVrm {
 
       av.pes[i].getWorldPosition(alvo);
       alvo.y += this.pe - 0.07;
-      if (av.sentado) alvo.y += this.modelo.peSentado ?? 0;
       lado.set(s * (av.joelho ?? 0), 0, -1).applyQuaternion(giroCorpo);
       alcancar([o[`${nome}UpperLeg`], o[`${nome}LowerLeg`], o[`${nome}Foot`]], alvo, lado);
     });

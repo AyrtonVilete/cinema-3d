@@ -2224,8 +2224,8 @@ function andar(dt, tempo) {
   if (cenario) {
     cenario.jogador = assento ? null : eu.pos;
     const c = tema.computador;
-    // A coluna de luz do computador some de perto, para não atrapalhar a leitura.
-    if (c) cenario.pilar.material.opacity = 0.4 * THREE.MathUtils.clamp((Math.hypot(eu.pos.x - c.x, eu.pos.z - c.z) - 2) / 5, 0.12, 1);
+    // A coluna de luz do computador some de perto, para não atrapalhar a leitura. Na troca de sala, o cenário antigo pode não ter essa coluna.
+    if (c && cenario.pilar) cenario.pilar.material.opacity = 0.4 * THREE.MathUtils.clamp((Math.hypot(eu.pos.x - c.x, eu.pos.z - c.z) - 2) / 5, 0.12, 1);
   }
   const solto = assento?.boia ? balanco(tempo, eu.assento) : (cenario?.flutuar(tempo, eu.pos.x, eu.pos.z, 3) ?? 0) * (assento ? 0.4 : 1);
   const k = 1 - Math.exp(-(eu.assento >= 0 ? 7 : 30) * dt);
