@@ -1,7 +1,9 @@
-// Saguão: tapete vermelho, letreiros com lâmpadas e as três portas.
+// Saguão: tapete vermelho, letreiros com lâmpadas, cartazes, a barraca de pipoca e as portas.
 import * as THREE from "three";
 import * as T from "../texturas.js";
 import { LATAO, basico, caixa, padrao } from "./base.js";
+import { Barraca } from "./barraca.js";
+import { FILMES, cartaz } from "./cartazes.js";
 import { Lugar, letreiro } from "./lugar.js";
 
 export default class Saguao extends Lugar {
@@ -36,24 +38,25 @@ export default class Saguao extends Lugar {
     };
     porta("cinema", 0, z0 + 0.1, 0, "CINEMA", "#ffd27a", "#5a1620");
     porta("bar", x0 + 0.1, -1, Math.PI / 2, "BAR", "#ff77c8", "#3a2414");
-    porta("arena", x1 - 0.1, -1, -Math.PI / 2, "PAINTBALL", "#7dffb4", "#1d3a2a");
-
-    porta("kart", 0, z1 - 0.1, Math.PI, "KART", "#4dc3ff", "#1c2c4a");
-
-    porta("atelie", -4, z1 - 0.1, Math.PI, "ATELIÊ", "#ff9ad0", "#4a2040");
-
-    porta("diversao", x0 + 0.1, 5, Math.PI / 2, "BOLICHE", "#b58cff", "#2a2350");
+    porta("esportes", x1 - 0.1, -1, -Math.PI / 2, "ESPORTES", "#7dffb4", "#1d3a2a");
     porta("emuladores", x0 + 0.1, -5.6, Math.PI / 2, "EMULADORES", "#7ff0ff", "#1d2b52");
     porta("lan", x1 - 0.1, -5.6, -Math.PI / 2, "LAN HOUSE", "#9dff6a", "#1c2f22");
-    porta("quadra", x1 - 0.1, 5, -Math.PI / 2, "QUADRA", "#ff9a5c", "#4a2a1a");
+    porta("locadora", 0, z1 - 0.1, Math.PI, "LOCADORA", "#ffe14d", "#2b2a63");
 
     // Letreiro principal, cartazes, bilheteria, cordões e sofás.
     this.placa(letreiro("CINE PIPOCA", { cor: "#ffd27a", largura: 1024, altura: 190 }), 7.6, 1.4, 0, 5.75, z0 + 0.12);
-    [["MARÉ DE NEON", "#ff8a5c"], ["O ÚLTIMO ASSENTO", "#ffd27a"], ["PIPOCA SIDERAL", "#8fb8ff"], ["NOITE DE JOGOS", "#7dffb4"]].forEach(([t, cor], i) => {
-      const x = [-8.2, -3.8, 3.8, 8.2][i];
-      this.bloco(caixa(1.7, 2.3, 0.08), latao, x, 2.4, z0 + 0.05);
-      this.placa(letreiro(t, { cor, largura: 320, altura: 440, fundo: "#101a2c" }), 1.56, 2.16, x, 2.4, z0 + 0.11);
-    });
+    // Filmes que não existem: quatro na parede do cinema, dois de cada lado.
+    const moldura = (x, z, ry, i) => {
+      const g = new THREE.Group();
+      g.position.set(x, 2.4, z);
+      g.rotation.y = ry;
+      this.cena.add(g);
+      this.malha(caixa(1.74, 2.36, 0.08, 0.02), latao, 0, 0, 0.04, g);
+      this.malha(new THREE.PlaneGeometry(1.58, 2.185), basico({ map: cartaz(FILMES[i]), color: "#c4c4c4", toneMapped: false }), 0, 0, 0.085, g);
+    };
+    [-8.2, -3.8, 3.3, 8.6].forEach((x, i) => moldura(x, z0, 0, i));
+    [[x1, 3.7], [x1, 6.3], [x0, 3.7], [x0, 6.3]].forEach(([x, z], i) => moldura(x, z, x > 0 ? -Math.PI / 2 : Math.PI / 2, i + 4));
+    this.barraca = new Barraca(this, 5.6, -5.7);
     const corda = padrao({ color: "#b3202e", roughness: 0.6 });
     for (const x of [-1.9, 1.9]) {
       for (const z of [-6.6, -4.2]) {
@@ -64,7 +67,7 @@ export default class Saguao extends Lugar {
       this.bloco(caixa(0.06, 0.06, 2.4), corda, x, 0.9, -5.4);
       this.colisores.push([x - 0.05, x + 0.05, -6.6, -4.2]);
     }
-    this.placa(letreiro("BILHETERIA", { cor: "#ffd27a" }), 2.2, 0.55, 8, 2.6, 4.02);
+    this.placa(letreiro("BILHETERIA", { cor: "#ffd27a" }), 2, 0.5, 8, 0.62, 3.97);
     this.solido(padrao({ color: "#7a1f2b", roughness: 0.5 }), 8, 3.4, 2.6, 1.1, 1.15);
     this.bloco(caixa(2.7, 0.08, 1.2), latao, 8, 1.19, 3.4);
     const sofa = padrao({ color: "#8d2033", roughness: 0.8 });
@@ -95,6 +98,7 @@ export default class Saguao extends Lugar {
   }
 
   animar(dt, tempo) {
+    this.barraca.atualizar(dt, tempo, this.visitante);
     this.globo.rotation.y = tempo * 0.35;
     Object.values(this.portas).forEach(({ lampadas }, i) => (lampadas.material.opacity = 0.65 + 0.35 * Math.sin(tempo * 4 + i * 2)));
   }

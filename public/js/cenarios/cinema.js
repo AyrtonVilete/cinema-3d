@@ -26,7 +26,6 @@ export default class Cinema extends CenarioBase {
     this.construirCortinas();
     this.construirLuzes();
     this.criarComputador();
-    this.criarPipoqueira();
     this.construirDecoracao();
     this.construirGongo();
   }

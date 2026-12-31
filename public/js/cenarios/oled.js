@@ -50,7 +50,6 @@ export default class Oled extends CenarioBase {
     this.geral.position.set(0, ALT - 1.5, 3);
     this.cena.add(this.geral);
     this.criarComputador({ tampo: "#1b1b21", corpo: "#0e0e12", luminaria: false, luz: "#a89bff", facho: "#8d7bff" });
-    this.criarPipoqueira("#2b2545");
     this.mesaDeLuz();
     this.colisores.push([-ML, ML, FRENTE, FRENTE + 2]);
   }

@@ -4,7 +4,7 @@ import { LISTA } from "./consoles.js";
 import { CADEIRA, LUGARES_PC } from "./lanhouse.js";
 import { TEMAS } from "./temas.js";
 
-export const AREAS_IDS = ["saguao", "atelie", "cinema", "bar", "arena", "kart", "quadra", "diversao", "lan", ...LISTA.map((c) => c.area)];
+export const AREAS_IDS = ["saguao", "cinema", "bar", "arena", "kart", "quadra", "diversao", "lan", "locadora", ...LISTA.map((c) => c.area)];
 export const ALVO = { x: 9.93, y: 1.7, z: -3.6 };
 export const BOLICHE = { x: -4.5, z: 3 };
 export const CESTA = { x: 4.5, z: 0.5, distancia: 5, altura: 2.7, abertura: 1.1 };
@@ -12,8 +12,22 @@ export const CESTA = { x: 4.5, z: 0.5, distancia: 5, altura: 2.7, abertura: 1.1 
 export const CONSOLE = { x: 0, z: -4.4, altura: 0.5 };
 export const TELAO = { x: 0, y: 2.75, z: -7.86, largura: 5.2, altura: 3.9 };
 export const mesinhasDe = (n) => Array.from({ length: n }, (_, i) => ({ x: (i - (n - 1) / 2) * 2.2, z: -1.5, altura: 0.45 }));
+/** Locadora: a ilha com todos os jogos, o balcão, o computador dele e o atendente. */
+export const LOCADORA = { ilha: { x: 0, z: -0.7 }, balcao: { x: 4.9, z: 3.3 }, computador: 2.55, atendente: { x: 5.8, z: 3.75 } };
+/** Uma estante por console e a do PC. `l`: largura; `ry`: para onde a frente olha. */
+export const ESTANTES = [
+  ["Super Nintendo", -6.29, 0, 3.1, Math.PI / 2], ["Mega Drive", -6.29, -3.35, 3.1, Math.PI / 2],
+  ["PlayStation", -4.15, -5.29, 3.9, 0], ["PC", 0, -5.29, 3.9, 0], ["Nintendo 64", 4.15, -5.29, 3.9, 0],
+  ["Sega Saturn", 6.29, -3.35, 3.1, -Math.PI / 2], ["Neo Geo", 6.29, 0, 3.1, -Math.PI / 2],
+].map(([plataforma, x, z, l, ry]) => ({ plataforma, x, z, l, ry, console: LISTA.find((c) => c.imita === plataforma) ?? null }));
 export const PALCO_KART = { x: 0, z: -1.5 };
-export const PALCO_ATELIE = { x: -1.1, z: -2.6 };
+/** O que há atrás da porta ESPORTES. Assim como "emuladores", "esportes" é um menu, não um lugar. */
+export const ESPORTES = [
+  { area: "kart", nome: "Kart", cor: "#4dc3ff", resumo: "Corridas em 10 pistas, com itens" },
+  { area: "arena", nome: "Paintball", cor: "#7dffb4", resumo: "Dois times em seis mapas" },
+  { area: "quadra", nome: "Quadra", cor: "#ff9a5c", resumo: "Futebol, queimada e pega-pega" },
+  { area: "diversao", nome: "Boliche", cor: "#b58cff", resumo: "Boliche e basquete" },
+];
 export const areaValida = (a) => AREAS_IDS.includes(a);
 
 const plano = () => 0;
@@ -132,27 +146,15 @@ export const AREAS = {
     piso: plano,
     assentos: [-7, 7].flatMap((x) => [-0.55, 0.55].map((d) => sentar(x + d, 7.6, 0, "sofa", [x + d, 6.6]))),
     inicio: { x: 0, z: 5.5, espalhar: 1.6 },
+    petisco: { x: 5.6, z: -4.5, alcance: 1.9 }, // na frente da barraca
     portas: [
       porta(0, -8.2, "cinema", "Entrar no cinema", 2.4),
       porta(-10.2, -1, "bar", "Entrar no bar", 2.4),
-      porta(10.2, -1, "arena", "Ir para o paintball", 2.4),
-      porta(0, 9.2, "kart", "Ir para o kart", 2),
-      porta(-10.2, 5, "diversao", "Ir para o boliche e o basquete", 2.2),
-      porta(10.2, 5, "quadra", "Ir para a quadra", 2.2),
+      porta(10.2, -1, "esportes", "Escolher um esporte", 2.4),
       porta(-10.2, -5.6, "emuladores", "Escolher uma sala de emuladores", 2.2),
       porta(10.2, -5.6, "lan", "Entrar na lan house", 2.2),
-      porta(-4, 9.2, "atelie", "Entrar no ateliê", 1.7),
+      porta(0, 9.2, "locadora", "Entrar na locadora", 2),
     ],
-  },
-  atelie: {
-    nome: "Ateliê",
-    limites: { x0: -6, x1: 6, z0: -5, z1: 5 },
-    altura: 4.6,
-    piso: plano,
-    assentos: [],
-    inicio: { x: 0, z: 2.6, espalhar: 1.2 },
-    portas: [porta(0, 4.4, "saguao", "Voltar ao saguão", 1.6)],
-    mesas: [{ jogo: "atelie", x: PALCO_ATELIE.x, z: PALCO_ATELIE.z, alcance: 2.8, texto: "Trocar de visual" }],
   },
   bar: {
     nome: "Bar",
@@ -177,7 +179,7 @@ export const AREAS = {
     piso: plano,
     assentos: [],
     inicio: { x: 0, z: 5.6, espalhar: 1.4 },
-    portas: [porta(0, 7.4, "saguao", "Voltar ao saguão", 1.6)],
+    portas: [porta(0, 7.4, "esportes", "Trocar de esporte ou sair", 1.6)],
     mesas: [{ jogo: "garagem", x: PALCO_KART.x, z: PALCO_KART.z, alcance: 3.4, texto: "Personalizar o kart" }],
   },
   lan: {
@@ -190,6 +192,20 @@ export const AREAS = {
     inicio: { x: 0, z: 3.6, espalhar: 1 },
     portas: [porta(0, 4.9, "saguao", "Voltar ao saguão", 1.4)],
   },
+  locadora: {
+    nome: "Locadora",
+    limites: { x0: -6.5, x1: 6.5, z0: -5.5, z1: 5.5 },
+    altura: 3.7,
+    piso: plano,
+    assentos: [],
+    inicio: { x: 0, z: 3.4, espalhar: 0.9 },
+    portas: [porta(0, 4.9, "saguao", "Voltar ao saguão", 1.4)],
+    mesas: [
+      { jogo: "acervo", x: LOCADORA.balcao.x - 0.7, z: LOCADORA.computador, alcance: 1.2, texto: "Usar o computador da locadora" },
+      ...ESTANTES.map(({ plataforma: n, x, z, ry }) => ({ jogo: "estante", n, x: x + Math.sin(ry) * 0.6, z: z + Math.cos(ry) * 0.6, alcance: 2, texto: `Ver os jogos de ${n}` })),
+      { jogo: "estante", n: "", ...LOCADORA.ilha, alcance: 2, texto: "Ver todos os jogos" },
+    ],
+  },
   diversao: {
     nome: "Boliche e basquete",
     limites: { x0: -9, x1: 9, z0: -11, z1: 8 },
@@ -197,7 +213,7 @@ export const AREAS = {
     piso: plano,
     assentos: [],
     inicio: { x: 0, z: 5.6, espalhar: 1.2 },
-    portas: [porta(0, 7.4, "saguao", "Voltar ao saguão", 1.6)],
+    portas: [porta(0, 7.4, "esportes", "Trocar de esporte ou sair", 1.6)],
     mesas: [
       { jogo: "boliche", x: BOLICHE.x, z: BOLICHE.z + 0.8, alcance: 2.2, texto: "Jogar boliche" },
       { jogo: "basquete", x: CESTA.x, z: CESTA.z + 0.8, alcance: 2.2, texto: "Jogar basquete" },
@@ -211,7 +227,7 @@ export const AREAS = {
     piso: plano,
     assentos: [],
     inicio: { x: 0, z: 10, espalhar: 2 },
-    portas: [porta(0, 11.4, "saguao", "Voltar ao saguão", 1.6)],
+    portas: [porta(0, 11.4, "esportes", "Trocar de esporte ou sair", 1.6)],
   },
   arena: {
     nome: "Arena de paintball",
@@ -220,7 +236,7 @@ export const AREAS = {
     piso: plano,
     assentos: [],
     inicio: { x: 0, z: 20.4, espalhar: 2 },
-    portas: [porta(-28.5, 20.4, "saguao", "Voltar ao saguão", 1.8)],
+    portas: [porta(-28.5, 20.4, "esportes", "Trocar de esporte ou sair", 1.8)],
   },
 };
 

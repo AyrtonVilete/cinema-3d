@@ -5,7 +5,7 @@
 
 const R = { zero: 0, a0: 4, a1: 5, a2: 6, a3: 7, t0: 8, t1: 9, t2: 10, t3: 11, t4: 12, t5: 13, t6: 14, t7: 15, s0: 16, s1: 17, s2: 18, s3: 19, s4: 20, s5: 21 };
 
-function montar(escrever) {
+export function montar(escrever) {
   const codigo = [], rotulos = {}, saltos = [];
   const i = (op, rs, rt, imm) => codigo.push(((op << 26) | (R[rs] << 21) | (R[rt] << 16) | (imm & 0xffff)) >>> 0);
   const desvio = (op, rs, rt, alvo) => {
@@ -26,6 +26,14 @@ function montar(escrever) {
     lb: (rt, d, rs) => i(0x20, rs, rt, d),
     lhu: (rt, d, rs) => i(0x25, rs, rt, d),
     sw: (rt, d, rs) => i(0x2b, rs, rt, d),
+    nop: () => codigo.push(0),
+    lbu: (rt, d, rs) => i(0x24, rs, rt, d),
+    /** Chama a rotina `n` da tabela `t` do BIOS do PlayStation. */
+    bios(t, n) {
+      i(0x09, "zero", "t2", t);
+      codigo.push((R.t2 << 21) | (31 << 11) | 9); // jalr t2
+      i(0x09, "zero", "t1", n);
+    },
     mover: (rd, rs) => i(0x09, rs, rd, 0),
     beq: (a, b, alvo) => desvio(0x04, a, b, alvo),
     bne: (a, b, alvo) => desvio(0x05, a, b, alvo),

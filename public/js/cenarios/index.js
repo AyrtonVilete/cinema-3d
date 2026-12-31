@@ -1,17 +1,15 @@
 // Carrega só o código do ambiente escolhido.
+import { LISTA } from "../consoles.js";
 import { LUGARES } from "../lugares.js";
 
 const MODULOS = {
   saguao: () => import("./saguao.js"),
   kart: () => import("./garagem.js"),
-  atelie: () => import("./atelie.js"),
   quadra: () => import("./quadra.js"),
   diversao: () => import("./diversao.js"),
   lan: () => import("./lan.js"),
-  "emu-nes": () => import("./emuladores.js"),
-  "emu-snes": () => import("./emuladores.js"),
-  "emu-mega": () => import("./emuladores.js"),
-  "emu-n64": () => import("./emuladores.js"),
+  locadora: () => import("./locadora.js"),
+  ...Object.fromEntries(LISTA.map((c) => [c.area, () => import("./emuladores.js")])),
   bar: () => import("./bar.js"),
   arena: () => import("./arena.js"),
   cinema: () => import("./cinema.js"),

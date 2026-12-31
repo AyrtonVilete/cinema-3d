@@ -27,7 +27,6 @@ export default class Estacao extends CenarioBase {
     });
     this.capsulas();
     this.criarComputador({ tampo: "#dfe8f0", corpo: "#39465a", luminaria: false, luz: "#7fe8ff", facho: "#6ff0e0" });
-    this.criarPipoqueira("#e8703a");
     this.alavanca();
     this.holograma();
     this.robozinho();

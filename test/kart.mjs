@@ -1,6 +1,6 @@
 // Mapas do paintball e a corrida de kart, com duas pessoas.
 import { join } from "node:path";
-import { CAPTURAS, conferir, dormir, encerrar, entrar, ate, teletransportar } from "./apoio.mjs";
+import { CAPTURAS, conferir, dormir, encerrar, entrar, ate, escolherEsporte, teletransportar } from "./apoio.mjs";
 
 const foto = (p, n) => p.screenshot({ path: join(CAPTURAS, `kart-${n}.png`) });
 const carregado = (p, a) => ate(p, (a) => cine.eu.area === a && cine.cenario?.tema === cine.mundo.tema && !document.getElementById("cortina").classList.contains("fechada"), a);
@@ -21,10 +21,7 @@ for (let n = 1; n <= 6; n++) {
 await ambos(async (p) => {
   await p.keyboard.press("l");
   await carregado(p, "saguao");
-  await teletransportar(p, 0, 8.6, Math.PI, 0);
-  await ate(p, () => document.getElementById("acao").textContent.includes("kart"));
-  await p.keyboard.press("e");
-  await carregado(p, "kart");
+  await escolherEsporte(p, "kart");
 });
 conferir("os dois na garagem", await ate(ana, () => [...cine.pessoas.values()][0].avatar.grupo.visible));
 await teletransportar(ana, 0, 4.2, 0, -0.2);

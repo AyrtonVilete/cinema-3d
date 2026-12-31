@@ -35,12 +35,14 @@ await fechar();
 conferir("anda com a tecla nova", await andou("i"));
 conferir("a tecla antiga não anda mais", !(await andou("w")));
 conferir("o botão da tela mostra a tecla nova", (await ana.textContent("#b-medidor kbd")) === "W");
-const balcao = await ana.evaluate(() => cine.mundo.tema.petisco);
-await teletransportar(ana, balcao.x + 0.9, balcao.z, Math.PI / 2, -0.1);
+const barraca = await ana.evaluate(async () => (await import("/js/lugares.js")).LUGARES.saguao.petisco);
+await ana.evaluate(() => cine.rede.enviar({ t: "area", a: "saguao" }));
+await ate(ana, () => cine.eu.area === "saguao" && cine.cenario?.barraca);
+await teletransportar(ana, barraca.x, barraca.z, 0, -0.1);
 await ate(ana, () => !document.getElementById("acao").hidden);
 conferir("o aviso de ação mostra F", (await ana.textContent("#acao kbd")) === "F");
 await ana.keyboard.press("f");
-conferir("F agora usa o balcão", await ate(ana, () => document.getElementById("d-comida").open, null, 4000));
+conferir("F agora usa a barraca", await ate(ana, () => document.getElementById("d-comida").open, null, 4000));
 await ana.evaluate(() => document.getElementById("d-comida").close());
 
 await ana.reload();

@@ -26,16 +26,21 @@ O plano gratuito serve: a sala é um Durable Object com SQLite e hibernação. O
 
 ## Áreas
 
+O **personagem** é montado na entrada do site, com uma prévia em 3D: mulher, homem, robô ou android, e daí pele ou metal, cabelo, olhos, óculos, barba, roupa, tênis, o que vai nas costas e na cabeça. O botão **Surpresa** sorteia tudo. Dentro da sala não dá para trocar: saia e entre de novo. Ao passar de mulher para homem, o cabelo e a barba trocam junto, e voltam se a pessoa voltar.
+
 Quem entra começa no **saguão**, e cada pessoa vai para onde quiser (tecla L volta ao saguão). O chat e o microfone valem para a sala inteira.
 
 | Área | O que tem |
 | --- | --- |
 | Cinema | o filme, nos ambientes abaixo |
+| Barraca de pipoca | fica no saguão, na porta do cinema, com uma vendedora e tudo o que vende à mostra. Cada mordida gasta um pouco da comida, até acabar; dá para levar para o filme |
 | Bar | sinuca 3D na própria mesa (bola 8 simplificada, 1 ou 2 jogadores; puxe o taco e solte) , Mau-Mau (2 a 4) e um bartender (U pede um drink; a partir do 4º seguido a tela fica turva e o boneco vomita) |
-| Arena de paintball | dois times; um acerto tira do jogo. K começa, clique ou X atira, N troca entre 4 mapas |
-| Kart (Turbo Pipoca) | corrida de 3 voltas em 10 pistas: Interlagos, Monza, Spa, Silverstone, Suzuka e Mônaco em escala real, mais 4 inventadas. Caixas na pista sorteiam itens (E usa): turbo, foguete de pipoca, poça de manteiga e bolha. Traçados reais de [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) (MIT). W S A D dirige, Espaço derrapa (solte para ganhar turbo), J personaliza o kart (só visual) |
-| Emuladores | quatro salas, uma por console (NES, Super Nintendo, Mega Drive e Nintendo 64), cada uma com o seu telão e o seu jogo ([como jogar](#emuladores)) |
-| Lan house | oito PCs ligados em rede para jogar Counter-Strike 1.6 ([como jogar](#lan-house)) |
+| Esportes | a porta abre um menu com o kart, o paintball, a quadra e o boliche, e quantas pessoas há em cada um. A porta de saída de cada um abre o mesmo menu |
+| · Paintball | dois times; um acerto tira do jogo. K começa, clique ou X atira, N troca entre 6 mapas |
+| · Kart (Turbo Pipoca) | corrida de 3 voltas em 10 pistas: Interlagos, Monza, Spa, Silverstone, Suzuka e Mônaco em escala real, mais 4 inventadas. Caixas na pista sorteiam itens (E usa): turbo, foguete de pipoca, poça de manteiga e bolha. Traçados reais de [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) (MIT). W S A D dirige, Espaço derrapa (solte para ganhar turbo), J personaliza o kart (só visual) |
+| Emuladores | seis salas, uma por console (PlayStation, Nintendo 64, Sega Saturn, Super Nintendo, Mega Drive e Neo Geo), cada uma com o seu telão e o seu jogo ([como jogar](#emuladores)) |
+| Lan house | oito PCs ligados em rede para jogar Counter-Strike 1.6, com uma atendente no caixa ([como jogar](#lan-house)) |
+| Locadora | estantes com jogos para baixar por link e um painel com senha para cuidar da lista ([como usar](#locadora)) |
 
 ### Minijogos
 
@@ -48,32 +53,45 @@ A porta EMULADORES do saguão abre um menu com as salas, quantas pessoas há em 
 
 | Sala | Console | Controles | Arquivos |
 | --- | --- | --- | --- |
-| Pipocão 8 bits | Nintendinho (NES) | 2 | `.nes` |
+| Pipoca Station | PlayStation | 2 | `.cue` + `.bin`, `.chd`, `.iso`, `.img`, `.pbp` |
+| Pipoca 64 | Nintendo 64 | 4 | `.z64`, `.n64`, `.v64` |
+| Pipoca Saturno | Sega Saturn | 2 | `.cue` + `.bin`, `.chd`, `.iso` |
 | Super Pipoca | Super Nintendo | 2 | `.sfc`, `.smc` |
 | Mega Pipoca | Mega Drive | 2 | `.md`, `.gen`, `.smd`, `.bin` |
-| Pipoca 64 | Nintendo 64 | 4 | `.z64`, `.n64`, `.v64` |
+| Neo Pipoca | Neo Geo | 2 | `.zip` |
 
-1. Chegue perto do console, aperte E e escolha a ROM (também vale `.zip`).
+1. Chegue perto do console, aperte E e escolha o jogo (cartuchos também valem em `.zip`).
 2. Quem ligou o jogo recebe um controle. Os outros chegam perto de um controle livre e apertam E.
 3. Todos na sala veem e ouvem o jogo no telão. F mostra em tela cheia e Esc devolve o controle.
+
+**Discos e Neo Geo**
+
+- **PlayStation e Saturn:** se o jogo tiver vários arquivos, selecione todos juntos (o `.cue` e cada `.bin`). Se vier um `.bin` só, o `.cue` é dispensável.
+- **BIOS:** no PlayStation e no Saturn é opcional, mas alguns jogos só abrem com ela. O outro emulador de PlayStation (em "Opções") exige. Selecione o arquivo junto com o jogo; ele fica guardado no seu navegador.
+- **Neo Geo:** exige a BIOS `neogeo.zip`. O jogo precisa estar no `.zip` com o nome original do pacote (como `mslug.zip`) e na versão do FinalBurn Neo.
+- **Saturn:** é o console mais pesado e o emulador dele ainda falha em vários jogos.
 
 **Controles de Xbox e PlayStation:** ligue por cabo USB ou Bluetooth e aperte qualquer botão, porque o navegador só reconhece o controle depois disso. Use Chrome ou Edge. Os botões seguem a posição do console original, e a dica na tela mostra os nomes do seu controle.
 
 | Console | Xbox | PlayStation |
 | --- | --- | --- |
-| NES: A / B | A / X | ✕ / □ |
+| PlayStation: ✕ / ○ / □ / △ | A / B / X / Y | os mesmos |
+| Sega Saturn: A / B / C / X / Y / Z | X / A / B / LB / Y / RB | □ / ✕ / ○ / L1 / △ / R1 |
+| Neo Geo: A / B / C / D | A / B / X / Y | ✕ / ○ / □ / △ |
 | Super Nintendo: A / B / X / Y | B / A / Y / X | ○ / ✕ / △ / □ |
 | Mega Drive: A / B / C | X / A / B | □ / ✕ / ○ |
 | Nintendo 64: A / B / Z / botões C | A / X / gatilhos / alavanca direita | ✕ / □ / L2 e R2 / alavanca direita |
 
 **Teclado:** W A S D anda e Enter é o Start. A lista completa de cada console fica na janela dele, em "Teclado e controles de Xbox e PlayStation".
 
-- O jogo roda no computador de quem escolheu a ROM. O arquivo não sai de lá: os outros recebem só imagem e som, por conexão direta, e o nome do jogo aparece no telão e no menu.
+- O jogo roda no computador de quem escolheu o jogo. O arquivo não sai de lá: os outros recebem só imagem e som, por conexão direta, e o nome do jogo aparece no telão e no menu.
 - Essa pessoa precisa deixar a aba na frente e, de preferência, ter o melhor computador e a melhor internet. Se ela sair da sala ou desligar o console, o jogo daquela sala acaba para todos.
+- **Atraso:** quem joga à distância vê na tela quanto a rede e o vídeo acrescentam ("Atraso: 45 ms"). Até uns 60 ms quase não se nota; acima de 120 ms, o texto fica amarelo e diz a causa provável. Quem roda o jogo vê a velocidade dele. Para diminuir: cabo de rede, tela cheia em quem roda o jogo e, se o PC tiver duas placas de vídeo, o navegador na mais forte.
+- Quem segura um controle recebe até 60 quadros por segundo; quem só assiste, 30.
 - No celular dá para assistir; para jogar, é preciso ligar um controle Bluetooth.
-- Nenhum jogo vem junto. Use só ROMs que você tem o direito de usar. Os painéis e pôsteres são originais.
+- Nenhum jogo vem junto. Nem BIOS. Use só arquivos que você tem o direito de usar. Os painéis e pôsteres são originais.
 
-O emulador é o [EmulatorJS](https://github.com/EmulatorJS/EmulatorJS) (GPL-3.0), copiado sem alterações em `public/emulador/ejs`, com a licença e a origem do código. **Atenção:** o Snes9x e o Genesis Plus GX (Super Nintendo e Mega Drive) têm licenças que proíbem uso comercial. Se o site for cobrar algo ou ter anúncios, tire essas duas salas. Ele roda em uma página isolada, com regras de segurança próprias em `public/_headers`.
+O emulador é o [EmulatorJS](https://github.com/EmulatorJS/EmulatorJS) (GPL-3.0), copiado sem alterações em `public/emulador/ejs`, com a licença e a origem do código. **Atenção:** o Snes9x, o Genesis Plus GX e o FinalBurn Neo (Super Nintendo, Mega Drive e Neo Geo) têm licenças que proíbem uso comercial; a do FinalBurn Neo cita também doações. Se o site for cobrar algo, pedir doações ou ter anúncios, tire essas três salas. Ele roda em uma página isolada, com regras de segurança próprias em `public/_headers`.
 
 ### Lan house
 
@@ -87,6 +105,23 @@ Sente em um PC e aperte E. Na primeira vez, mostre a pasta **Half-Life** do seu 
 - A voz é a da sala; a do jogo fica desligada. No celular não dá para jogar.
 
 O motor é o [Xash3D FWGS](https://github.com/FWGS/xash3d-fwgs) com o [cs16-client](https://github.com/Velaron/cs16-client), em `public/lan`, com as licenças, a origem e as mudanças feitas em `public/lan/LEIA-ME.txt`. **Atenção:** nenhum arquivo da Valve está no projeto, nem deve entrar; e a licença do SDK do Half-Life só permite distribuição gratuita. Se o site for cobrar algo, tire a lan house.
+
+### Locadora
+
+Há uma estante para cada console da sala de emuladores (PlayStation, Nintendo 64, Sega Saturn, Super Nintendo, Mega Drive e Neo Geo) e uma de PC, para o computador e a lan house. Chegue perto de uma e aperte E para ver os jogos dela; a ilha do meio mostra todos. **Baixar** abre o site do jogo em outra aba: nenhum arquivo passa pelo Cine Pipoca. A lista é uma só para o site inteiro, e os 10 primeiros jogos de cada estante ficam de frente, com a capa. Cada sala de emuladores também tem estantes com os jogos do seu console, e a lan house tem uma com os de PC; lá elas são só para ver.
+
+**Para cuidar da lista**, use o computador do balcão de devoluções, ao lado do atendente. A tela dele conta os jogos de cada estante, e o painel mostra uma estante de cada vez. Ele pede a senha do segredo `LOCADORA_SENHA`, com 10 caracteres ou mais; sem ela, o painel fica desligado. No site publicado:
+
+```
+npx wrangler secret put LOCADORA_SENHA
+```
+
+No computador, escreva `LOCADORA_SENHA=...` no arquivo `.dev.vars` e reinicie o `npm run dev`. A lista do computador e a do site publicado são separadas: use **Exportar** e **Importar** para levar de uma para a outra.
+
+- Dá para adicionar, editar, ordenar, esconder e apagar jogos (até 300). As mudanças valem na hora.
+- Só entram links `https://`. A capa também é um link, direto para uma imagem de até 8 MB. O servidor busca a imagem uma vez e guarda uma cópia reduzida, então ela continua aparecendo se o link original sair do ar. Sem link, o site desenha uma capa.
+- Cinco senhas erradas bloqueiam a sua rede por 15 minutos. A entrada vale 8 horas e cai se a senha mudar.
+- Ponha só jogos que podem ser distribuídos. A lista começa com jogos livres, apontando para as páginas oficiais.
 
 ## Ambientes
 
@@ -107,19 +142,25 @@ Quem cria a sala escolhe o ambiente na entrada. Depois, o botão **Ambientes** (
 | --- | --- |
 | W A S D, Shift | andar, correr |
 | Mouse | olhar em volta (clique na sala; Esc solta) |
-| E | sentar, levantar, usar o computador, pegar pipoca |
+| E | sentar, levantar, usar o computador, pedir na barraca de pipoca |
 | F | mostrar só o filme, em tela cheia |
 | M | ligar ou desligar o microfone |
 | V | falar, se "Apertar para falar" estiver ligado em Ajustes |
 | T | escrever no chat |
 | 1 a 8 | reações |
-| P | jogar pipoca |
+| P | comer; com a pipoca, jogar nos outros |
+| X | comer a pipoca |
+| Apagar (Backspace) | jogar a comida fora |
 | I | mostrar a qualidade recebida |
 | R | trocar de ambiente |
 | B | buzinar, sentado em um carro do drive-in |
-| O | ajustes: volumes, gráficos, teclas |
+| O | ajustes: volumes, teclas |
 
 No celular há um controle na tela para andar; arraste o dedo para olhar. Celulares assistem e conversam, mas não transmitem, porque os navegadores móveis não oferecem compartilhamento de tela.
+
+### Gráficos
+
+Os gráficos são simples para todo mundo, sem opção nos Ajustes, para o site rodar bem em qualquer computador. Quem publica o site pode mudar isso na constante `GRAFICO`, em `public/js/main.js` (`"baixo"`, `"medio"` ou `"alto"`).
 
 ### No celular
 
@@ -213,9 +254,11 @@ npm test
 
 São cinco roteiros, com navegadores sem janela e transmissão de uma aba de verdade: `e2e.mjs` (voz, vídeo, reconexão, proteções), `temas.mjs` (cada ambiente e sala cheia), `qualidade.mjs` (resolução e bitrate que chegam), `celular.mjs` (bloqueios típicos de celular, imitados) e `sfu.mjs` (servidor de vídeo de mentira). As capturas ficam em `test/capturas`.
 
-Os emuladores têm três roteiros à parte, com cartuchos programados para o teste (nenhum jogo comercial): `node test/consoles.mjs` (menu, NES, Super Nintendo, Mega Drive e controles de Xbox e PlayStation imitados), `node test/emuladores.mjs` (Nintendo 64 com cinco pessoas, trocas e quedas) e `node test/emuladores-ritmo.mjs` (velocidade e atraso; rode sozinho).
+Os emuladores têm quatro roteiros à parte, com cartuchos e discos programados para o teste (nenhum jogo comercial): `node test/consoles.mjs` (menu, PlayStation, Super Nintendo, Mega Drive e controles de Xbox e PlayStation imitados), `node test/discos.mjs` (Saturn, Neo Geo, BIOS e arquivos errados), `node test/emuladores.mjs` (Nintendo 64 com cinco pessoas, trocas e quedas) e `node test/emuladores-ritmo.mjs` (velocidade e atraso; rode sozinho).
 
 A lan house tem quatro, com um "CS" de mentira gerado pelo próprio teste (nenhum arquivo da Valve): `node test/lan.mjs` (sala, pasta, partida, tiro e quedas), `node test/lan-pagina.mjs` (só a página do jogo), `node test/lan-oito.mjs` (oito PCs juntos) e `node test/lan-escondida.mjs` (dono da partida em outra aba). Rode um de cada vez.
+
+A vista limpa de quem está sentado no cinema tem `node test/poltrona.mjs`; a troca da entrada antiga pela nova, `entrada-repetida.mjs`; e o emote, `batendo-coxa.mjs`. A escolha do personagem tem `node test/entrada.mjs` e `node test/visual.mjs` (regras, sem navegador), a barraca de pipoca tem `node test/barraca.mjs`, e a porta ESPORTES é conferida em `minijogos.mjs`, `kart.mjs` e `lugares.mjs`. A locadora tem `node test/locadora.mjs`, que sobe um servidor próprio com senha e lista de teste.
 
 ## Organização
 
@@ -232,12 +275,18 @@ A lan house tem quatro, com um "CS" de mentira gerado pelo próprio teste (nenhu
 | `public/js/rede.js` | WebSocket e reconexão |
 | `public/js/som.js` | microfone, vozes e efeitos |
 | `public/js/consoles.js` | consoles: botões, teclas, formatos e regras, usados pelo servidor e pelo cliente |
-| `public/js/emulador.js`, `src/emulador.js` | jogo compartilhado e menu de salas; servidor |
+| `public/js/emulador.js`, `src/emulador.js` | jogo compartilhado; servidor |
+| `public/js/discos.js` | jogos em CD e pacotes de Neo Geo: conferência dos arquivos e BIOS guardada |
+| `public/js/salas.js` | menu das portas EMULADORES e ESPORTES |
+| `public/js/visual.js`, `editor.js`, `provador.js` | o que dá para escolher no personagem (servidor e cliente); abas da entrada; prévia em 3D |
+| `public/js/cenarios/barraca.js`, `cartazes.js` | barraca de pipoca e vendedora; filmes fictícios do saguão |
 | `public/js/gamepad.js` | controles de Xbox, PlayStation e outros |
 | `public/js/cenarios/decoracao.js`, `consolesmodelo.js` | tema de cada sala; consoles e controles em 3D |
 | `public/emulador/` | página isolada do emulador e a cópia do EmulatorJS |
 | `public/js/lan.js`, `src/lan.js`, `lanhouse.js` | janela do PC, jogo e rede entre os PCs; servidor; regras dos dois |
 | `public/js/csarquivos.js`, `csguardado.js` | o que aproveitar da pasta do CS; cópia guardada no navegador |
+| `public/js/locadora.js`, `capas.js`, `acervo.js`, `src/acervo.js` | estante e painel; capas; regras da lista; servidor |
+| `public/js/cenarios/estantes.js`, `atendente.js` | estantes de jogos e quem fica no balcão, usados pela locadora, pela lan house e pelos emuladores |
 | `public/lan/` | página isolada do jogo, rede e relógio próprios, e o motor |
 | `public/js/cenarios/` | um arquivo por ambiente, sobre `base.js` |
 | `public/js/avatar.js`, `texturas.js` | personagens e texturas, gerados por código |

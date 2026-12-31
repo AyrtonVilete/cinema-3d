@@ -1,6 +1,6 @@
 # Emuladores: uma sala por console
 
-**Objetivo:** até 4 amigos jogarem juntos, cada um no seu computador, dentro do cinema 3D. São quatro salas: NES, Super Nintendo, Mega Drive e Nintendo 64.
+**Objetivo:** até 4 amigos jogarem juntos, cada um no seu computador, dentro do cinema 3D. São seis salas: PlayStation, Nintendo 64, Sega Saturn, Super Nintendo, Mega Drive e Neo Geo. (O NES saiu quando os consoles da votação entraram.)
 
 ## Abordagens
 
@@ -10,8 +10,10 @@
 
 ## Decisões
 
-- Uma planta só para as quatro salas; `consoles.js` e `decoracao.js` dizem o que muda. Quatro salas separadas dariam mais liberdade, mas cada correção teria de ser repetida.
+- Uma planta só para as seis salas; `consoles.js` e `decoracao.js` dizem o que muda. Salas separadas dariam mais liberdade, mas cada correção teria de ser repetida.
 - A porta do saguão abre um menu com pessoas, controles em uso e jogo de cada sala. Os consoles são independentes entre si.
+- Nenhuma BIOS vem com o projeto. PlayStation e Saturn abrem sem ela; o Neo Geo pede a da pessoa e a guarda no navegador dela.
+- O emulador não avisa quando recusa um jogo; a página lê o registro dele e explica o que faltou.
 - Decoração original no clima de cada época, sem personagens nem capas oficiais.
 - Controles de Xbox e PlayStation seguem a posição dos botões do console original; as dicas mostram os nomes do controle em uso.
 - O servidor guarda só quem é o dono, o nome do jogo e quem segura cada controle. Quem sai solta tudo.
@@ -22,4 +24,4 @@
 
 ## Fora do escopo
 
-Botões na tela do celular, PlayStation (arquivos grandes), jogos salvos na nuvem.
+Botões na tela do celular, troca de disco no meio do jogo, jogos salvos na nuvem.

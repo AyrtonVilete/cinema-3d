@@ -59,9 +59,7 @@ try {
   await bia.keyboard.press("1");
   conferir("reação aparece sobre o avatar", await ate(ana, () =>
     [...cine.pessoas.values()][0].avatar.temporarios.some((t) => t.userData.tipo === "emoji")));
-  await teletransportar(bia, -6, 8.6, Math.PI / 2);
-  await ate(bia, () => /lanchonete/i.test(document.getElementById("acao").textContent));
-  await bia.keyboard.press("e");
+  await bia.evaluate(() => document.getElementById("d-comida").showModal());
   await bia.click('#comidas button:has-text("Pipoca")');
   await ate(ana, () => [...cine.pessoas.values()][0].avatar.dados.pipoca);
   await dormir(300);

@@ -26,8 +26,6 @@ export default class FestaNaPiscina extends CenarioBase {
     this.holofotes();
     this.criarComputador({ tampo: "#f4f0ff", corpo: "#3a1f66", luminaria: false, luz: "#ff7ad0", facho: "#ff7ad0" });
     this.cabineDj();
-    this.criarPipoqueira("#e0457b");
-    this.quiosque();
     this.canhao();
 
     this.ambiente.color.set("#ffc9e6");
@@ -246,13 +244,6 @@ export default class FestaNaPiscina extends CenarioBase {
     const g = this.lugar(this.tema.computador);
     this.malha(new THREE.PlaneGeometry(2.6, 0.9), basico({ map: T.neon(["Cabine do DJ"], ["#ff7ad0"], 1024, 340), transparent: true, side: THREE.DoubleSide }), 0, 3.7, -0.55, g);
     for (const x of [-1.35, 1.35]) this.malha(new THREE.CylinderGeometry(0.05, 0.05, 4), padrao({ color: "#3a1f66" }), x, 2, -0.55, g);
-  }
-
-  quiosque() {
-    const g = this.lugar(this.tema.petisco);
-    const palha = padrao({ color: "#d9b167", roughness: 1, side: THREE.DoubleSide });
-    for (const x of [-1.2, 1.2]) for (const z of [-0.8, 0.8]) this.malha(new THREE.CylinderGeometry(0.06, 0.07, 2.7, 10), padrao({ color: "#8a6242" }), x, 1.35, z, g);
-    this.malha(new THREE.ConeGeometry(2.2, 1.1, 8, 1, true), palha, 0, 3.2, 0, g);
   }
 
   canhao() {

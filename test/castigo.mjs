@@ -10,11 +10,7 @@ await ate(ana, () => cine.pessoas.size === 2);
 const outro = (p, nome) => p.evaluate((n) => { const a = [...cine.pessoas.values()].find((x) => x.avatar.dados.nome === n).avatar; return { comida: a.servido, emote: a.emote, gaiola: !!a.gaiola, mordendo: a.mordida != null, p: a.dados.p }; }, nome);
 
 // Lanchonete
-const balcao = await ana.evaluate(() => cine.mundo.tema.petisco);
-await teletransportar(ana, balcao.x + 0.9, balcao.z, Math.PI / 2, -0.1);
-conferir("o balcão abre a lanchonete", await ate(ana, () => /lanchonete/.test(document.getElementById("acao").textContent)));
-await ana.keyboard.press("e");
-await ana.waitForSelector("#d-comida[open]");
+await ana.evaluate(() => document.getElementById("d-comida").showModal()); // a barraca em si é conferida em barraca.mjs
 await foto(ana, "cardapio");
 await teletransportar(ana, 0, 7, 0, 0);
 await teletransportar(bia, 0, 4.6, Math.PI, -0.2);

@@ -41,7 +41,7 @@ function peca(g, geo, mat, x, y, z) {
 
 /** Os consoles têm 1,3 m no desenho e 70 cm na sala: ainda maiores que os de verdade, para serem vistos. */
 export const ESCALA_CONSOLE = 0.54;
-/** Peças comuns: entradas na frente, luz e cartucho que aparece quando há jogo. */
+/** Peças comuns: entradas na frente, luz e o cartucho (ou caixa de CD) que aparece quando há jogo. */
 function acabar(g, { portas, y, z, led, cartucho: [cx, cy, cz, l, a], corCartucho }) {
   const escuro = material("#17181c", 0.6);
   for (const x of portas) {
@@ -64,19 +64,44 @@ function nomeDeitado(g, nome, fundo, l, x, y, z) {
   m.rotation.x = -Math.PI / 2;
 }
 
-/** Caixa retangular em dois tons, com a tampa na frente. */
-function console8bits(nome) {
+/** Caixa baixa e clara, com a tampa redonda do CD no meio. */
+function consoleStation(nome) {
   const g = new THREE.Group();
-  const claro = material("#cfccc6", 0.6), grafite = material("#4a4a50", 0.6), preto = material("#1a1a1d", 0.6);
-  peca(g, caixa(1.24, 0.16, 0.86, 0.02), grafite, 0, 0.08, 0);
-  peca(g, caixa(1.3, 0.18, 0.92, 0.025), claro, 0, 0.25, 0);
-  peca(g, caixa(1.31, 0.03, 0.5, 0.01), grafite, 0, 0.335, -0.18);
-  for (let i = 0; i < 9; i++) peca(g, caixa(0.03, 0.02, 0.4), preto, -0.5 + i * 0.045, 0.35, -0.18);
-  peca(g, caixa(0.8, 0.13, 0.04, 0.01), material("#dedbd5", 0.6), 0.18, 0.25, 0.455);
-  peca(g, caixa(0.3, 0.13, 0.03, 0.01), preto, -0.45, 0.25, 0.455);
-  for (const x of [-0.5, -0.38]) peca(g, caixa(0.08, 0.045, 0.03, 0.008), material("#c02a2a"), x, 0.08, 0.435);
-  nomeDeitado(g, nome, "#26262a", 0.5, 0.25, 0.342, 0.27);
-  return acabar(g, { portas: [0.2, 0.42], y: 0.08, z: 0.43, led: [-0.27, 0.08, 0.435], cartucho: [0.15, 0.33, -0.18, 0.52, 0.42], corCartucho: "#8d8b86" });
+  const claro = material("#b9bcc2", 0.6), tampa = material("#a9acb3", 0.5), escuro = material("#5b5e66", 0.6);
+  peca(g, caixa(1.3, 0.2, 0.9, 0.035), claro, 0, 0.12, 0);
+  peca(g, caixa(1.24, 0.03, 0.84, 0.01), escuro, 0, 0.02, 0);
+  peca(g, new THREE.CylinderGeometry(0.36, 0.38, 0.05, 56), tampa, 0, 0.235, -0.08);
+  peca(g, new THREE.TorusGeometry(0.37, 0.008, 8, 64).rotateX(Math.PI / 2), escuro, 0, 0.225, -0.08);
+  for (const [x, r] of [[-0.5, 0.075], [0.5, 0.095]]) peca(g, new THREE.CylinderGeometry(r, r, 0.04, 32), tampa, x, 0.235, 0.24);
+  for (let i = 0; i < 6; i++) for (const l of [-1, 1]) peca(g, caixa(0.14, 0.012, 0.02), escuro, l * 0.53, 0.222, -0.34 + i * 0.05);
+  peca(g, caixa(0.86, 0.12, 0.03, 0.01), escuro, 0, 0.1, 0.45);
+  nomeDeitado(g, nome, "#3a3d46", 0.46, 0, 0.268, -0.06);
+  return acabar(g, { portas: [-0.22, 0.22], y: 0.1, z: 0.46, led: [0.5, 0.262, 0.2], cartucho: [0, 0.23, -0.3, 0.42, 0.42], corCartucho: "#20222a" });
+}
+
+/** Preto e baixo, com a tampa larga e curva e os três botões ovais na frente. */
+function consoleSaturno(nome) {
+  const g = new THREE.Group();
+  const preto = material("#202126", 0.45), fosco = material("#141519", 0.7), cinza = material("#4b4e58", 0.5);
+  peca(g, placa(espelhar([[0, 0.44], [0.5, 0.43], [0.63, 0.34], [0.65, 0], [0.63, -0.36], [0.5, -0.44], [0, -0.45]]), 0.17, 0.05), preto, 0, 0, 0);
+  peca(g, placa(espelhar([[0, 0.12], [0.34, 0.1], [0.46, -0.05], [0.46, -0.3], [0.32, -0.4], [0, -0.42]]), 0.06, 0.03), fosco, 0, 0.18, 0);
+  for (const [x, c] of [[-0.46, "#4b4e58"], [0, "#4b4e58"], [0.46, "#5b7bd6"]]) peca(g, new THREE.CylinderGeometry(0.06, 0.06, 0.03, 28).scale(1.35, 1, 0.8), material(c), x, 0.215, 0.29);
+  peca(g, caixa(0.5, 0.03, 0.02), cinza, 0, 0.225, 0.17);
+  nomeDeitado(g, nome, "#141519", 0.46, 0, 0.275, -0.1);
+  return acabar(g, { portas: [-0.2, 0.2], y: 0.095, z: 0.49, led: [-0.32, 0.225, 0.3], cartucho: [0, 0.25, -0.32, 0.42, 0.42], corCartucho: "#15161a" });
+}
+
+/** Grande e preto, com frisos dourados e a abertura larga dos cartuchos enormes. */
+function consoleNeo(nome) {
+  const g = new THREE.Group();
+  const preto = material("#17181c", 0.35), fosco = material("#0c0d10", 0.7), ouro = material("#c9a13a", 0.3);
+  peca(g, caixa(1.36, 0.16, 0.92, 0.04), preto, 0, 0.09, 0);
+  peca(g, placa(espelhar([[0, 0.3], [0.52, 0.28], [0.6, 0.1], [0.6, -0.36], [0, -0.4]]), 0.1, 0.035), preto, 0, 0.17, 0);
+  peca(g, caixa(0.86, 0.02, 0.16, 0.008), fosco, 0, 0.312, -0.16);
+  for (const z of [-0.27, -0.05]) peca(g, caixa(0.92, 0.015, 0.016), ouro, 0, 0.312, z);
+  for (const x of [-0.56, 0.56]) peca(g, caixa(0.1, 0.04, 0.12, 0.015), ouro, x, 0.19, 0.36);
+  nomeDeitado(g, nome, "#17181c", 0.42, 0, 0.312, 0.1);
+  return acabar(g, { portas: [-0.22, 0.22], y: 0.085, z: 0.46, led: [0.4, 0.09, 0.47], cartucho: [0, 0.31, -0.16, 0.78, 0.5], corCartucho: "#22242b" });
 }
 
 /** Corpo claro e arredondado, com chaves roxas. */
@@ -122,7 +147,7 @@ function console64bits(nome) {
   return acabar(g, { portas: [-0.39, -0.13, 0.13, 0.39], y: 0.105, z: 0.475, led: [0, 0.105, 0.52], cartucho: [0, 0.3, -0.08, 0.5, 0.36], corCartucho: "#7d818b" });
 }
 
-const MODELOS = { nes: console8bits, snes: consoleSuper, mega: consoleMega, n64: console64bits };
+const MODELOS = { ps1: consoleStation, n64: console64bits, saturn: consoleSaturno, snes: consoleSuper, mega: consoleMega, neogeo: consoleNeo };
 export const criarConsole = ({ id, nome }) => MODELOS[id](nome);
 
 /** Etiqueta do cartucho com o nome do jogo. */
@@ -157,15 +182,48 @@ function botoeira(g, alto) {
 }
 
 // Todos ficam deitados, com os botões para cima e o jogador do lado +z.
-function controle8bits(cor) {
+function controleStation(cor) {
   const g = new THREE.Group();
-  peca(g, caixa(1, 0.1, 0.44, 0.02), material("#cfccc6", 0.6), 0, 0.05, 0);
-  peca(g, caixa(0.94, 0.02, 0.32), material("#26262a", 0.6), 0, 0.1, 0.02);
-  peca(g, caixa(0.94, 0.022, 0.035), material(cor), 0, 0.101, -0.17);
-  const { redondo, cruz, barra } = botoeira(g, 0.118);
-  cruz("#101012", -0.32, 0.03);
-  for (const x of [-0.09, 0.06]) barra("#101012", x, 0.07);
-  for (const x of [0.23, 0.37]) redondo(0.055, 0.03, "#c02a2a", x, 0.07);
+  const corpo = espelhar([[0, 0.1], [0.14, 0.12], [0.24, 0.2], [0.42, 0.2], [0.53, 0.06], [0.55, -0.16], [0.47, -0.4], [0.37, -0.4], [0.3, -0.2], [0.18, -0.1], [0, -0.1]].map(([x, z]) => [x, -z]));
+  peca(g, placa(corpo.map(([x, z]) => [x, -z]), 0.11, 0.045), material("#b9bcc2", 0.55), 0, 0, 0);
+  const { redondo, barra } = botoeira(g, 0.12);
+  for (const x of [-0.33, 0.33]) redondo(0.15, 0.012, "#a9acb3", x, -0.04, 0.113);
+  for (const [x, z] of [[0, 0.07], [0, -0.07], [0.07, 0], [-0.07, 0]]) peca(g, caixa(0.055, 0.03, 0.055, 0.01), material("#4a4d55"), -0.33 + x, 0.125, -0.04 + z);
+  for (const [x, z, c] of [[0, 0.08, "#6f9be0"], [0.08, 0, "#e0685f"], [-0.08, 0, "#d98ac0"], [0, -0.08, "#4fb89a"]]) {
+    redondo(0.038, 0.03, "#4a4d55", 0.33 + x, -0.04 + z);
+    redondo(0.02, 0.012, c, 0.33 + x, -0.04 + z, 0.142);
+  }
+  for (const x of [-0.07, 0.07]) barra("#4a4d55", x, -0.02, 0.07);
+  for (const x of [-0.33, 0.33]) peca(g, caixa(0.17, 0.07, 0.06, 0.02), material(cor), x, 0.07, -0.21);
+  return g;
+}
+
+function controleSaturno(cor) {
+  const g = new THREE.Group();
+  peca(g, placa(espelhar([[0, 0.12], [0.2, 0.15], [0.38, 0.27], [0.52, 0.2], [0.55, 0], [0.46, -0.18], [0.26, -0.24], [0, -0.22]]), 0.12, 0.045), material("#202126", 0.45), 0, 0, 0);
+  const { redondo, cruz, barra } = botoeira(g, 0.13);
+  redondo(0.15, 0.012, "#34363d", -0.33, 0, 0.122);
+  cruz("#0c0d0f", -0.33, 0, 0.19);
+  for (const [i, x] of [0.2, 0.32, 0.44].entries()) {
+    redondo(0.052, 0.03, "#6a6e7a", x - 0.01, 0.08 - i * 0.05);
+    redondo(0.036, 0.03, "#4b4e58", x - 0.05, -0.05 - i * 0.045);
+  }
+  barra("#8a8e9a", 0, 0.04, 0.12);
+  for (const x of [-0.34, 0.34]) peca(g, caixa(0.22, 0.05, 0.05, 0.02), material(cor), x, 0.075, -0.24);
+  return g;
+}
+
+/** Controle de fliperama: base larga, alavanca com bola e quatro botões coloridos. */
+function controleNeo(cor) {
+  const g = new THREE.Group();
+  peca(g, caixa(1.16, 0.13, 0.66, 0.04), material("#17181c", 0.4), 0, 0.065, 0);
+  peca(g, caixa(1.1, 0.012, 0.035), material(cor), 0, 0.133, -0.26);
+  const { redondo, barra } = botoeira(g, 0.14);
+  redondo(0.13, 0.014, "#2c2e36", -0.34, 0.03, 0.135);
+  redondo(0.018, 0.2, "#c9ccd2", -0.34, 0.03, 0.23);
+  peca(g, new THREE.SphereGeometry(0.066, 24, 16), material(cor, 0.25), -0.34, 0.35, 0.03);
+  for (const [i, c] of ["#d63a2f", "#f2c230", "#4fbf5a", "#3d8bff"].entries()) redondo(0.062, 0.035, c, 0.02 + i * 0.15, 0.1 - Math.min(i, 2) * 0.05, 0.145);
+  for (const x of [0.3, 0.44]) barra("#6a6e7a", x, -0.19, 0.1);
   return g;
 }
 
@@ -218,7 +276,7 @@ function controle64bits(cor) {
   return g;
 }
 
-const CONTROLES = { nes: controle8bits, snes: controleSuper, mega: controleMega, n64: controle64bits };
+const CONTROLES = { ps1: controleStation, n64: controle64bits, saturn: controleSaturno, snes: controleSuper, mega: controleMega, neogeo: controleNeo };
 export function criarControle({ id }, cor) {
   const g = CONTROLES[id](cor);
   g.scale.setScalar(ESCALA_CONTROLE);

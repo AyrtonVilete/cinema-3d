@@ -6,6 +6,7 @@ import { AREAS, CONSOLE, TELAO, mesinhasDe } from "../lugares.js";
 import { tela } from "../texturas.js";
 import { TexturaDoFilme, basico, caixa, padrao } from "./base.js";
 import { DECORACAO, paineis, poster, telaDeFliperama } from "./decoracao.js";
+import { Estantes, placaDaLocadora } from "./estantes.js";
 import { Lugar, letreiro } from "./lugar.js";
 
 export default class SalaDeConsole extends Lugar {
@@ -105,6 +106,10 @@ export default class SalaDeConsole extends Lugar {
       }
     }
 
+    // Os jogos deste console na locadora, só para ver: dez de cada lado do telão.
+    this.estantes = new Estantes(this, [-1, 1].map((l) => ({ plataforma: this.def.imita, console: this.def, x: l * (x1 - 0.21), z: -6.1, l: 3.1, ry: -l * Math.PI / 2 })),
+      { madeira, fundo: escuro, placa: placaDaLocadora });
+
     // Sofá de quem só assiste.
     const tecido = padrao({ color: d.sofa, roughness: 0.9 });
     this.bloco(caixa(5.8, 0.42, 0.85, 0.12), tecido, 0, 0.25, 3.65);
@@ -120,6 +125,10 @@ export default class SalaDeConsole extends Lugar {
     this.brilhoDaTela.position.set(0, 2.6, z0 + 1.6);
     this.cena.add(this.brilhoDaTela);
     this.mostrarConsole(novoConsole(this.def.controles), () => "");
+  }
+
+  mostrarJogos(jogos) {
+    return this.estantes.mostrar(jogos);
   }
 
   /** Controles na mão de quem pegou, nomes nas mesinhas, cartucho e o recado do telão. */
@@ -138,7 +147,7 @@ export default class SalaDeConsole extends Lugar {
     c.cartucho.visible = !!estado.dono;
     c.led.material.color.set(estado.pronto ? "#ff4b3a" : "#3a0c0a");
     if (estado.jogo && c.jogo !== estado.jogo) escreverRotulo(c.rotulo, (c.jogo = estado.jogo));
-    this.recado(!estado.dono ? ["Coloque um cartucho no console", "Chegue perto do console e aperte E"]
+    this.recado(!estado.dono ? [`Coloque um ${this.def.disco ? "disco" : "cartucho"} no console`, "Chegue perto do console e aperte E"]
       : !estado.pronto ? [estado.jogo, `${nomeDe(estado.dono)} está ligando o console…`]
         : [estado.jogo, "Recebendo a imagem…"]);
   }
@@ -206,6 +215,7 @@ export default class SalaDeConsole extends Lugar {
   }
 
   remover() {
+    this.removido = true;
     this.logoDoTelao?.dispose();
     super.remover();
   }

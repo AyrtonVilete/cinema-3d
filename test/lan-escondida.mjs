@@ -23,13 +23,15 @@ const sala = `escondida-${Math.random().toString(36).slice(2, 10)}`;
 const ate = (p, f, ms = 40_000) => p.waitForFunction(f, null, { timeout: ms, polling: 200 }).then(() => true, () => false);
 async function entrar(nome, n) {
   const p = await ctx.newPage();
+  // As duas dividem o navegador aqui; sem uma marca para cada, a segunda derrubaria a primeira.
+  await p.addInitScript(() => localStorage.removeItem("cine-pipoca-navegador"));
   p.on("crash", () => conferir(`a aba de ${nome} caiu`, false));
   await p.goto(`${BASE}/?sala=${sala}&area=lan`);
   await p.fill("#nome", nome);
   await p.uncheck("#com-mic");
   await p.click("#entrar");
   await p.waitForSelector("#barra");
-  await p.evaluate((n) => { const g = document.getElementById("grafico"); g.value = "baixo"; g.dispatchEvent(new Event("change", { bubbles: true })); cine.rede.enviar({ t: "sentar", n }); }, n);
+  await p.evaluate((n) => { cine.rede.enviar({ t: "sentar", n }); }, n);
   await ate(p, () => cine.eu.assento >= 0);
   await p.evaluate(() => cine.lan.abrir());
   await ate(p, () => cine.lan.copia !== undefined);

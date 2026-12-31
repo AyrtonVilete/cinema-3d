@@ -1,6 +1,6 @@
 // Dardos, boliche, basquete, futebol, queimada e pega-pega, com duas pessoas.
 import { join } from "node:path";
-import { CAPTURAS, conferir, dormir, encerrar, entrar, ate, teletransportar } from "./apoio.mjs";
+import { CAPTURAS, conferir, dormir, encerrar, entrar, ate, escolherEsporte, teletransportar } from "./apoio.mjs";
 
 const foto = (p, n) => p.screenshot({ path: join(CAPTURAS, `mini-${n}.png`) });
 const carregado = (p, a) => ate(p, (a) => cine.eu.area === a && cine.cenario?.tema === cine.mundo.tema && !document.getElementById("cortina").classList.contains("fechada"), a);
@@ -41,15 +41,33 @@ async function jogar(jogo, x, z, texto) {
 await ambos((p) => porta(p, -9.6, -1, "bar", "bar"));
 await jogar("dardos", 7.7, -3.6, "dardos");
 await ambos(async (p) => { await p.keyboard.press("l"); await carregado(p, "saguao"); });
-conferir("porta do boliche", (await porta(ana, -9.6, 5, "boliche", "diversao")) && (await porta(bia, -9.6, 5, "boliche", "diversao")));
+conferir("porta dos esportes leva ao boliche", (await escolherEsporte(ana, "diversao")) && (await escolherEsporte(bia, "diversao")));
 await teletransportar(ana, 0, 5, 0, -0.1);
 await dormir(900);
 await foto(ana, "diversao");
 await jogar("boliche", -4.5, 3.8, "boliche");
 await jogar("basquete", 4.5, 1.3, "basquete");
 
-await ambos(async (p) => { await p.keyboard.press("l"); await carregado(p, "saguao"); });
-conferir("porta da quadra", (await porta(ana, 9.6, 5, "quadra", "quadra")) && (await porta(bia, 9.6, 5, "quadra", "quadra")));
+// A porta de saída abre o mesmo menu: dá para ir direto a outro esporte ou voltar ao saguão.
+await teletransportar(ana, 0, 7, 0, 0);
+await ate(ana, () => { const a = document.getElementById("acao"); return !a.hidden && a.textContent.includes("Trocar de esporte"); });
+await ana.keyboard.press("e");
+conferir("o menu conta as pessoas de cada esporte", await ate(ana, () => /Você está aqui · 2 pessoas/.test(document.querySelector("#salas [data-sala=diversao]")?.innerText)
+  && document.querySelectorAll("#salas button").length === 4 && !document.getElementById("salas-saguao").hidden));
+await foto(ana, "esportes");
+await ana.click("#salas [data-sala=quadra]");
+conferir("do boliche direto para a quadra", await carregado(ana, "quadra"));
+await bia.keyboard.press("l");
+await carregado(bia, "saguao");
+await dormir(400);
+conferir("quem está no saguão abre o menu e vê a outra na quadra", await (async () => {
+  await teletransportar(bia, 9.6, -1);
+  await ate(bia, () => { const a = document.getElementById("acao"); return !a.hidden && a.textContent.includes("esporte"); });
+  await bia.keyboard.press("e");
+  return ate(bia, () => /1 pessoa na sala/.test(document.querySelector("#salas [data-sala=quadra]")?.innerText) && document.getElementById("salas-saguao").hidden);
+})());
+await bia.click("#salas [data-sala=quadra]");
+conferir("as duas na quadra", await carregado(bia, "quadra"));
 
 // Futebol
 await ana.keyboard.press("k");
@@ -76,7 +94,7 @@ await foto(bia, "futebol-gol");
 
 // Termina o futebol saindo e voltando, e troca para queimada.
 await ambos(async (p) => { await p.keyboard.press("l"); await carregado(p, "saguao"); });
-await ambos((p) => porta(p, 9.6, 5, "quadra", "quadra"));
+await ambos((p) => escolherEsporte(p, "quadra"));
 await ana.keyboard.press("n");
 conferir("troca para queimada", await ate(bia, () => cine.quadra.estado.modo === 1));
 await dormir(2200);

@@ -10,6 +10,9 @@
 # TURN_USERNAME=
 # TURN_CREDENTIAL=
 
+# Senha do painel da locadora (10 caracteres ou mais). Sem ela, o painel fica desligado.
+# LOCADORA_SENHA=
+
 # Servidor de vídeo (opcional, independente do TURN): Cloudflare Realtime SFU
 # SFU_APP_ID=
 # SFU_APP_TOKEN=

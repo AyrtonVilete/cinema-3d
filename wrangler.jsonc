@@ -9,9 +9,15 @@
     "run_worker_first": ["/api/*"]
   },
   "durable_objects": {
-    "bindings": [{ "name": "SALAS", "class_name": "Sala" }]
+    "bindings": [
+      { "name": "SALAS", "class_name": "Sala" },
+      { "name": "ACERVO", "class_name": "Acervo" } // a lista de jogos da locadora
+    ]
   },
   // Classe com SQLite: obrigatório para Durable Objects no plano gratuito.
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Sala"] },
+    { "tag": "v2", "new_sqlite_classes": ["Acervo"] }
+  ],
   "observability": { "enabled": true }
 }

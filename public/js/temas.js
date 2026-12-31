@@ -74,7 +74,6 @@ export const TEMAS = {
     assentos: fileirasRetas(CINEMA),
     inicio: { x: 0, z: 8.8, espalhar: 1 },
     computador: { ...movel(7.45, 8.4, DIREITA), dica: "Vá até o computador, no canto direito do fundo da sala" },
-    petisco: movel(-7.35, 8.6, ESQUERDA),
     brinquedo: { ...movel(-7.3, 5.9, ESQUERDA, 1.3), texto: "Tocar o gongo" },
   },
   imax: {
@@ -88,7 +87,6 @@ export const TEMAS = {
     assentos: fileirasRetas(IMAX),
     inicio: { x: 0, z: 11.5, espalhar: 1.2 },
     computador: { ...movel(13.4, 11.6, DIREITA), dica: "O computador fica no fundo da sala, à direita, sob o facho de luz" },
-    petisco: movel(-13.3, 11.6, ESQUERDA),
     brinquedo: { ...movel(-3.4, 14.5, FUNDO, 1.5), texto: "Disparar o show de luzes" },
   },
   oled: {
@@ -102,7 +100,6 @@ export const TEMAS = {
     assentos: fileirasRetas(OLED),
     inicio: { x: 0, z: 8.2, espalhar: 1.2 },
     computador: { ...movel(11.4, 8.6, DIREITA), dica: "O computador fica no fundo da sala, à direita" },
-    petisco: movel(-11.35, 8.6, ESQUERDA),
     brinquedo: { ...movel(-11.3, 5.6, ESQUERDA, 1.3), texto: "Show de cores na luz de fundo" },
   },
   piscina: {
@@ -116,7 +113,6 @@ export const TEMAS = {
     assentos: assentosPiscina,
     inicio: { x: 0, z: 10.6, espalhar: 1.5 },
     computador: { ...movel(12.4, 9.4, -2.356), dica: "Transmita da cabine do DJ, no canto direito" },
-    petisco: movel(-12.4, 9.4, 2.356),
     brinquedo: { ...movel(-8.9, 6.3, 2.6, 1.5), texto: "Disparar o canhão de confete" },
   },
   drivein: {
@@ -129,7 +125,6 @@ export const TEMAS = {
     assentos: assentosDriveIn,
     inicio: { x: 0, z: 14.6, espalhar: 1.5 },
     computador: { ...movel(12.5, 15.4, -2.6), dica: "Transmita da cabine de projeção, no fundo à direita" },
-    petisco: movel(-12.5, 15.4, 2.6),
     brinquedo: { noAssento: true, texto: "Buzinar" },
   },
   estacao: {
@@ -142,7 +137,6 @@ export const TEMAS = {
     assentos: assentosEstacao,
     inicio: { x: 0, z: 8.8, espalhar: 1.2 },
     computador: { ...movel(9.6, 9.4, -2.356), dica: "Transmita do painel de comando, no fundo à direita" },
-    petisco: movel(-9.6, 9.4, 2.356),
     brinquedo: { ...movel(3.6, 11.4, FUNDO, 1.6), texto: "Desligar a gravidade" },
   },
 };

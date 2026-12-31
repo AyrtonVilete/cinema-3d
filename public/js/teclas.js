@@ -15,7 +15,7 @@ export const ACOES = [
   ["KeyT", "Escrever no chat"],
   ["KeyG", "Emotes"],
   ["KeyZ", "Dormir ou acordar"],
-  ["KeyP", "Jogar pipoca / comer"],
+  ["KeyP", "Comer / jogar pipoca"],
   ["KeyF", "Tela cheia"],
   ["KeyH", "Esconder os botões"],
   ["KeyI", "Qualidade recebida"],
@@ -28,7 +28,8 @@ export const ACOES = [
   ["KeyJ", "Personalizar o kart"],
   ["KeyY", "Chuva ou tempo seco no kart"],
   ["KeyU", "Pedir um drink"],
-  ["KeyX", "Chutar / atirar"],
+  ["KeyX", "Chutar / atirar / comer a pipoca"],
+  ["Backspace", "Jogar a comida fora"],
   ["KeyC", "Agachar, deslizar, vista da sinuca"],
   ["KeyQ", "Trocar de arma"],
 ];

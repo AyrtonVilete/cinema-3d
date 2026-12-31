@@ -167,7 +167,6 @@ export class ModeloVrm {
 
       av.pes[i].getWorldPosition(alvo);
       alvo.y += this.pe - 0.07;
-      if (av.sentado) alvo.y += this.peSentado ?? 0;
       lado.set(s * (av.joelho ?? 0), 0, -1).applyQuaternion(giroCorpo);
       alcancar([o[`${nome}UpperLeg`], o[`${nome}LowerLeg`], o[`${nome}Foot`]], alvo, lado);
     });
