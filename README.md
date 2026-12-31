@@ -26,7 +26,7 @@ O plano gratuito serve: a sala é um Durable Object com SQLite e hibernação. O
 
 ## Áreas
 
-O **personagem** é montado na entrada do site, com uma prévia em 3D: mulher, homem, robô ou android, e daí pele ou metal, cabelo, olhos, óculos, barba, roupa, tênis, o que vai nas costas e na cabeça. O botão **Surpresa** sorteia tudo. Dentro da sala não dá para trocar: saia e entre de novo. Ao passar de mulher para homem, o cabelo e a barba trocam junto, e voltam se a pessoa voltar.
+O **personagem** é montado na entrada do site, com uma prévia em 3D: mulher, homem, robô ou android, e daí pele ou metal, cabelo, olhos, óculos, barba, roupa, tênis, o que vai nas costas e na cabeça. O botão **Surpresa** sorteia tudo. Dentro da sala não dá para trocar: saia e entre de novo. Ao passar de mulher para homem, o cabelo e a barba trocam junto, e voltam se a pessoa voltar. Há também quatro personagens prontos (Ruiva, Maga, Guerreiro e Urbano): neles, as outras abas não mudam nada.
 
 Quem entra começa no **saguão**, e cada pessoa vai para onde quiser (tecla L volta ao saguão). O chat e o microfone valem para a sala inteira.
 
@@ -258,7 +258,7 @@ Os emuladores têm quatro roteiros à parte, com cartuchos e discos programados 
 
 A lan house tem quatro, com um "CS" de mentira gerado pelo próprio teste (nenhum arquivo da Valve): `node test/lan.mjs` (sala, pasta, partida, tiro e quedas), `node test/lan-pagina.mjs` (só a página do jogo), `node test/lan-oito.mjs` (oito PCs juntos) e `node test/lan-escondida.mjs` (dono da partida em outra aba). Rode um de cada vez.
 
-A escolha do personagem tem `node test/entrada.mjs` e `node test/visual.mjs` (regras, sem navegador), a barraca de pipoca tem `node test/barraca.mjs`, e a porta ESPORTES é conferida em `minijogos.mjs`, `kart.mjs` e `lugares.mjs`. A locadora tem `node test/locadora.mjs`, que sobe um servidor próprio com senha e lista de teste.
+Os personagens prontos têm `node test/personagens.mjs`; a vista limpa de quem está sentado no cinema, `poltrona.mjs`; a troca da entrada antiga pela nova, `entrada-repetida.mjs`; e o emote, `batendo-coxa.mjs`. A escolha do personagem tem `node test/entrada.mjs` e `node test/visual.mjs` (regras, sem navegador), a barraca de pipoca tem `node test/barraca.mjs`, e a porta ESPORTES é conferida em `minijogos.mjs`, `kart.mjs` e `lugares.mjs`. A locadora tem `node test/locadora.mjs`, que sobe um servidor próprio com senha e lista de teste.
 
 ## Organização
 
@@ -279,6 +279,7 @@ A escolha do personagem tem `node test/entrada.mjs` e `node test/visual.mjs` (re
 | `public/js/discos.js` | jogos em CD e pacotes de Neo Geo: conferência dos arquivos e BIOS guardada |
 | `public/js/salas.js` | menu das portas EMULADORES e ESPORTES |
 | `public/js/visual.js`, `editor.js`, `provador.js` | o que dá para escolher no personagem (servidor e cliente); abas da entrada; prévia em 3D |
+| `public/personagens/*.glb`, `blender/` | os quatro personagens prontos e os scripts do Blender que os preparam |
 | `public/js/cenarios/barraca.js`, `cartazes.js` | barraca de pipoca e vendedora; filmes fictícios do saguão |
 | `public/js/gamepad.js` | controles de Xbox, PlayStation e outros |
 | `public/js/cenarios/decoracao.js`, `consolesmodelo.js` | tema de cada sala; consoles e controles em 3D |

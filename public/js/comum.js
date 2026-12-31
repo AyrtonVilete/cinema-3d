@@ -4,7 +4,7 @@ export const MAX_PESSOAS = 10;
 export const MAX_NOME = 20;
 export const MAX_CHAT = 300;
 export const REACOES = ["😂", "❤️", "👏", "😱", "😭", "🔥", "👍", "💤"];
-export const EMOTES = ["Passinho", "Pião", "Robô", "Festa", "Dormir", "Passinho do Jamal"];
+export const EMOTES = ["Passinho", "Pião", "Robô", "Festa", "Dormir", "Passinho do Jamal", "Batendo Coxa"];
 /** O que a barraca serve. Cada mordida gasta uma porção; na última, acaba. Só a pipoca (a primeira) dá para jogar nos outros. */
 export const COMIDAS = [
   { nome: "Pipoca", icone: "🍿", porcoes: 10 }, { nome: "Cachorro-quente", icone: "🌭", porcoes: 4 }, { nome: "Nachos", icone: "🧀", porcoes: 5 },

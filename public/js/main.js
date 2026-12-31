@@ -85,6 +85,33 @@ let mapaDaArena = 0;
 let pistaEscolhida = 0;
 let climaEscolhido = 0; // 0 tempo seco, 1 chuva
 let temaSala = prefs.tema; // ambiente do cinema desta sala
+/**
+ * Quem está sentado no cinema ganha a vista limpa: devolve a função que diz se alguém,
+ * na posição `g`, fica na frente da tela. Fora da poltrona devolve nulo.
+ */
+function vistaDaPoltrona() {
+  const { cenario } = mundo;
+  if (!noCinema() || eu.assento < 0 || !cenario?.tela) return null;
+  const centro = cenario.pontoDaTela(0, 0);
+  const frente = Math.atan2(centro.x - camera.position.x, centro.z - camera.position.z);
+  const vista = (x, y, z) => {
+    const dx = x - camera.position.x, dz = z - camera.position.z, longe = Math.hypot(dx, dz);
+    const lado = Math.atan2(dx, dz) - frente;
+    return { lado: Math.atan2(Math.sin(lado), Math.cos(lado)), alto: Math.atan2(y - camera.position.y, longe), longe };
+  };
+  const cantos = [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]].map(([u, v]) => {
+    const c = cenario.pontoDaTela(u, v);
+    return vista(c.x, c.y, c.z);
+  });
+  const esquerda = Math.min(...cantos.map((c) => c.lado)), direita = Math.max(...cantos.map((c) => c.lado));
+  const base = Math.min(...cantos.map((c) => c.alto)), fundo = Math.min(...cantos.map((c) => c.longe));
+  return (g) => {
+    const cabeca = vista(g.x, g.y + 1.75, g.z);
+    const meio = Math.atan2(0.45, Math.max(0.3, cabeca.longe)); // meia largura de uma pessoa
+    return cabeca.longe < fundo && cabeca.alto > base && cabeca.lado > esquerda - meio && cabeca.lado < direita + meio;
+  };
+}
+
 const lugarAtual = () => (eu.area === "cinema" ? temaSala : eu.area);
 const noCinema = () => eu.area === "cinema";
 const aqui = (d) => (d.area ?? "cinema") === eu.area;
@@ -2313,6 +2340,7 @@ function quadro(agora) {
     camera.position.set(giro * 2.4, piso(0, inicio.z) + 2.7, inicio.z - 0.4);
     camera.lookAt(giro * -1.5, tela.y * 0.75, tela.z);
   }
+  const taparia = vistaDaPoltrona();
   for (const [id, p] of pessoas) {
     p.avatar.fala = som.nivel(id, agora);
     if (!aqui(p.avatar.dados)) {
@@ -2326,6 +2354,12 @@ function quadro(agora) {
     // Quem estiver colado na câmera não pode tampar a visão do próprio boneco.
     const g = p.avatar.grupo.position;
     p.avatar.grupo.visible = !(meuBoneco || mesaAberta()) || Math.hypot(g.x - camera.position.x, g.z - camera.position.z) > 1.4;
+    // Na poltrona, sem nomes e sem quem estiver entre você e a tela (só para você).
+    p.avatar.corpo.visible = !taparia?.(g);
+    if (taparia) {
+      p.avatar.nome.visible = false;
+      if (!p.avatar.corpo.visible) p.avatar.sombra.visible = false;
+    }
     p.item.classList.toggle("falando", p.avatar.falando);
   }
   if (lan.naTela) return; // o CS ocupa a tela inteira

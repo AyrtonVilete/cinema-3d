@@ -323,11 +323,12 @@ export class Sala extends DurableObject {
 
   entrar(ws, dados, m) {
     if (dados.id) return;
-    // Quem volta de uma queda apresenta o token antigo: a conexão fantasma sai antes.
-    if (typeof m.retomar === "string" && m.retomar.length === 36) {
-      for (const [velho, d] of this.presentes(ws)) {
-        if (d.token === m.retomar) this.sair(velho, FECHOU.SUBSTITUIDA, "Reconectado");
-      }
+    // Quem volta de uma queda apresenta o token antigo, e o mesmo navegador (outra aba, página
+    // reaberta) traz a mesma marca: nos dois casos a entrada antiga sai antes.
+    const uuid = (v) => (typeof v === "string" && v.length === 36 ? v : null);
+    const retomar = uuid(m.retomar), navegador = uuid(m.navegador);
+    for (const [velho, d] of this.presentes(ws)) {
+      if ((retomar && d.token === retomar) || (navegador && d.navegador === navegador)) this.sair(velho, FECHOU.SUBSTITUIDA, "Reconectado");
     }
     const pessoas = this.presentes(ws);
     if (pessoas.length >= MAX_PESSOAS) {
@@ -351,6 +352,7 @@ export class Sala extends DurableObject {
       desde: Date.now(),
       id: crypto.randomUUID().slice(0, 8),
       token: crypto.randomUUID(),
+      navegador, // nunca é enviado aos outros
       nome: limparTexto(m.nome, MAX_NOME) || "Visitante",
       cor: /^#[0-9a-f]{6}$/i.test(m.cor) ? m.cor.toLowerCase() : "#e8b04a",
       acess: Number.isInteger(m.acess) && ACESSORIOS[m.acess] ? m.acess : 0,

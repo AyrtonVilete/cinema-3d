@@ -350,6 +350,20 @@ export class Avatar {
         cabeca.rotation.x += Math.abs(Math.sin(b)) * 0.08;
         break;
       }
+      case "Batendo Coxa": {
+        // Agachado, mãos juntas lá no alto, e as coxas batendo uma na outra.
+        const batida = Math.abs(Math.sin(t * Math.PI * 2.5)); // 0 = coxas juntas
+        this.joelho = -0.3 + batida * 1.7;
+        if (!sentado) {
+          corpo.position.y = base - 0.27 - batida * 0.05;
+          corpo.rotation.x = -0.08;
+          pes.forEach((pe, i) => (pe.position.x = (i ? 1 : -1) * 0.17));
+        }
+        const balanco = Math.sin(t * Math.PI * 2.5) * 0.04;
+        for (const i of [0, 1]) mao(i, 0.015 + (i ? balanco : -balanco), 1.66, -0.1);
+        cabeca.rotation.z = balanco * 2;
+        break;
+      }
       case "Festa": {
         const pulo = Math.abs(Math.sin(b / 2));
         corpo.position.y = base + pulo * (sentado ? 0.08 : 0.3);
@@ -547,6 +561,7 @@ export class Avatar {
     this.corpo.position.z = this.sentado ? 0.02 : 0;
     this.corpo.position.x = 0;
     this.corpo.rotation.set(0, 0, s * 0.07 * passo);
+    this.joelho = 0; // quanto os joelhos abrem (+) ou fecham (-); só os emotes mexem
     this.pes.forEach((pe, i) => {
       const lado = i ? 1 : -1;
       if (this.sentado) pe.position.set(lado * 0.14, 0.6 + this.sobe, -0.36);

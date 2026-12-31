@@ -5,6 +5,8 @@ import { BASE, CAPTURAS, ate, conferir, dormir, encerrar, entrar, navegador, sal
 
 const bia = await entrar("Bia", { area: "saguao", mic: false });
 const contexto = await navegador.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+// Sem isto o começo é sorteado, e quem começa homem volta ao penteado que tinha.
+await contexto.addInitScript(() => localStorage.getItem("cine-pipoca") || localStorage.setItem("cine-pipoca", JSON.stringify({ estilo: 2 })));
 const p = await contexto.newPage();
 await p.goto(`${BASE}/?sala=${sala}&area=saguao`);
 await dormir(1500);
